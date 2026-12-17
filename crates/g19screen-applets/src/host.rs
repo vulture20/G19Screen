@@ -7,14 +7,15 @@
 //!
 //! Tastenbelegung:
 //!
-//! | Taste            | Desktop                 | Applets                         |
-//! |------------------|-------------------------|---------------------------------|
-//! | Menü             | zu den Applets          | zurück zum Desktop              |
-//! | Links / Rechts   | –                       | vorheriges / nächstes Applet    |
-//! | Oben / Unten     | Helligkeit + / −        | an das Applet                   |
-//! | OK               | –                       | an das Applet                   |
-//! | Abbrechen        | –                       | an das Applet, sonst Desktop    |
-//! | Home             | –                       | zurück zum Desktop              |
+//! | Taste                 | Desktop             | Applets                  |
+//! |-----------------------|---------------------|--------------------------|
+//! | Home                  | zu den Applets      | zurück zum Desktop       |
+//! | Menü                  | Einstellungen öffnen| Einstellungen öffnen     |
+//! | Zurück (Abbrechen)    | –                   | nächstes Applet          |
+//! | Pfeiltasten, OK       | –                   | an das Applet            |
+//!
+//! Optional wechseln die Applets automatisch (Rotation); jeder Tastendruck
+//! startet die Wartezeit neu.
 
 use std::time::{Duration, Instant};
 
@@ -45,8 +46,8 @@ pub enum HostEvent {
     Redraw,
     /// Der Modus hat gewechselt.
     ModeChanged(Mode),
-    /// Display-Helligkeit um so viele Prozentpunkte ändern.
-    Brightness(i8),
+    /// Das Einstellungsfenster soll geöffnet werden.
+    OpenSettings,
 }
 
 const HEADER_H: f32 = 30.0;
@@ -61,6 +62,8 @@ pub struct Host {
     canvas: Canvas,
     last_draw: Option<Instant>,
     dirty: bool,
+    rotation: Option<Duration>,
+    last_switch: Instant,
 }
 
 impl Host {
@@ -72,11 +75,33 @@ impl Host {
             canvas: Canvas::new(),
             last_draw: None,
             dirty: true,
+            rotation: None,
+            last_switch: Instant::now(),
         };
         if mode == Mode::Applets {
             host.set_mode(Mode::Applets);
         }
         host
+    }
+
+    /// Automatischer Wechsel zum nächsten Applet nach `interval`
+    /// (`None` = aus).
+    pub fn set_rotation(&mut self, interval: Option<Duration>) {
+        self.rotation = interval.filter(|d| !d.is_zero());
+        self.last_switch = Instant::now();
+    }
+
+    /// Wechselt bei eingeschalteter Rotation zum nächsten Applet, wenn es
+    /// Zeit ist.
+    pub fn poll(&mut self, now: Instant) {
+        if self.mode != Mode::Applets {
+            return;
+        }
+        if let Some(r) = self.rotation {
+            if now.duration_since(self.last_switch) >= r {
+                self.switch(1);
+            }
+        }
     }
 
     pub fn mode(&self) -> Mode {
@@ -93,6 +118,7 @@ impl Host {
             return HostEvent::None;
         }
         self.mode = mode;
+        self.last_switch = Instant::now();
         if let Some(a) = self.applets.get_mut(self.current) {
             a.on_visible(mode == Mode::Applets);
         }
@@ -105,6 +131,7 @@ impl Host {
         if n < 2 {
             return HostEvent::None;
         }
+        self.last_switch = Instant::now();
         self.applets[self.current].on_visible(false);
         self.current = (self.current as isize + delta).rem_euclid(n as isize) as usize;
         self.applets[self.current].on_visible(true);
@@ -114,56 +141,47 @@ impl Host {
 
     /// Verarbeitet neu gedrückte Tasten (nur die Flanken, nicht gehaltene).
     pub fn handle_keys(&mut self, pressed: Keys) -> HostEvent {
+        if pressed.is_empty() {
+            return HostEvent::None;
+        }
+        self.last_switch = Instant::now();
         if pressed.contains(Keys::L_MENU) {
+            return HostEvent::OpenSettings;
+        }
+        if pressed.contains(Keys::L_HOME) {
             return match self.mode {
                 Mode::Desktop => self.set_mode(Mode::Applets),
                 Mode::Applets => self.set_mode(Mode::Desktop),
             };
         }
-        match self.mode {
-            Mode::Desktop => {
-                if pressed.contains(Keys::L_UP) {
-                    HostEvent::Brightness(10)
-                } else if pressed.contains(Keys::L_DOWN) {
-                    HostEvent::Brightness(-10)
-                } else {
-                    HostEvent::None
-                }
-            }
-            Mode::Applets => {
-                if pressed.contains(Keys::L_HOME) {
-                    return self.set_mode(Mode::Desktop);
-                }
-                if pressed.contains(Keys::L_LEFT) {
-                    return self.switch(-1);
-                }
-                if pressed.contains(Keys::L_RIGHT) {
-                    return self.switch(1);
-                }
-                let key = if pressed.contains(Keys::L_UP) {
-                    AppletKey::Up
-                } else if pressed.contains(Keys::L_DOWN) {
-                    AppletKey::Down
-                } else if pressed.contains(Keys::L_OK) {
-                    AppletKey::Ok
-                } else if pressed.contains(Keys::L_CANCEL) {
-                    AppletKey::Cancel
-                } else {
-                    return HostEvent::None;
-                };
-                let consumed = self
-                    .applets
-                    .get_mut(self.current)
-                    .is_some_and(|a| a.on_key(key));
-                if consumed {
-                    self.dirty = true;
-                    HostEvent::Redraw
-                } else if key == AppletKey::Cancel {
-                    self.set_mode(Mode::Desktop)
-                } else {
-                    HostEvent::None
-                }
-            }
+        if self.mode != Mode::Applets {
+            return HostEvent::None;
+        }
+        if pressed.contains(Keys::L_CANCEL) {
+            return self.switch(1);
+        }
+        let key = [
+            (Keys::L_UP, AppletKey::Up),
+            (Keys::L_DOWN, AppletKey::Down),
+            (Keys::L_LEFT, AppletKey::Left),
+            (Keys::L_RIGHT, AppletKey::Right),
+            (Keys::L_OK, AppletKey::Ok),
+        ]
+        .into_iter()
+        .find(|(k, _)| pressed.contains(*k))
+        .map(|(_, a)| a);
+        let Some(key) = key else {
+            return HostEvent::None;
+        };
+        let consumed = self
+            .applets
+            .get_mut(self.current)
+            .is_some_and(|a| a.on_key(key));
+        if consumed {
+            self.dirty = true;
+            HostEvent::Redraw
+        } else {
+            HostEvent::None
         }
     }
 
@@ -184,9 +202,15 @@ impl Host {
             .applets
             .get(self.current)
             .map_or(Duration::from_secs(1), |a| a.interval());
-        match self.last_draw {
+        let redraw = match self.last_draw {
             Some(t) => (t + interval).saturating_duration_since(now),
             None => Duration::ZERO,
+        };
+        match self.rotation {
+            Some(r) if self.applets.len() > 1 => {
+                redraw.min((self.last_switch + r).saturating_duration_since(now))
+            }
+            _ => redraw,
         }
     }
 
@@ -301,59 +325,70 @@ mod tests {
     }
 
     #[test]
-    fn menu_toggles_mode() {
+    fn home_toggles_mode() {
         let mut h = host();
         assert_eq!(
-            h.handle_keys(Keys::L_MENU),
+            h.handle_keys(Keys::L_HOME),
             HostEvent::ModeChanged(Mode::Applets)
         );
         assert_eq!(
-            h.handle_keys(Keys::L_MENU),
+            h.handle_keys(Keys::L_HOME),
             HostEvent::ModeChanged(Mode::Desktop)
         );
     }
 
     #[test]
-    fn brightness_only_on_desktop() {
+    fn menu_opens_settings_everywhere() {
         let mut h = host();
-        assert_eq!(h.handle_keys(Keys::L_UP), HostEvent::Brightness(10));
-        h.handle_keys(Keys::L_MENU);
-        assert_eq!(h.handle_keys(Keys::L_UP), HostEvent::None);
+        assert_eq!(h.handle_keys(Keys::L_MENU), HostEvent::OpenSettings);
+        h.handle_keys(Keys::L_HOME);
+        assert_eq!(h.handle_keys(Keys::L_MENU), HostEvent::OpenSettings);
     }
 
     #[test]
-    fn left_right_wrap() {
+    fn back_cycles_applets() {
         let mut h = host();
-        h.handle_keys(Keys::L_MENU);
+        h.handle_keys(Keys::L_HOME);
         assert_eq!(h.current_id(), Some("a"));
-        h.handle_keys(Keys::L_LEFT);
+        h.handle_keys(Keys::L_CANCEL);
         assert_eq!(h.current_id(), Some("b"));
-        h.handle_keys(Keys::L_RIGHT);
+        h.handle_keys(Keys::L_CANCEL);
         assert_eq!(h.current_id(), Some("a"));
     }
 
     #[test]
-    fn cancel_falls_back_to_desktop() {
+    fn arrows_and_ok_go_to_applet() {
         let mut h = host();
-        h.handle_keys(Keys::L_MENU);
+        assert_eq!(h.handle_keys(Keys::L_OK), HostEvent::None);
+        h.handle_keys(Keys::L_HOME);
         assert_eq!(h.handle_keys(Keys::L_OK), HostEvent::Redraw);
-        assert_eq!(
-            h.handle_keys(Keys::L_CANCEL),
-            HostEvent::ModeChanged(Mode::Desktop)
-        );
+        assert_eq!(h.handle_keys(Keys::L_LEFT), HostEvent::None);
+        assert_eq!(h.current_id(), Some("a"));
+    }
+
+    #[test]
+    fn rotation() {
+        let mut h = host();
+        h.set_rotation(Some(Duration::from_secs(10)));
+        h.handle_keys(Keys::L_HOME);
+        let start = Instant::now();
+        h.poll(start + Duration::from_secs(5));
+        assert_eq!(h.current_id(), Some("a"));
+        h.poll(start + Duration::from_secs(11));
+        assert_eq!(h.current_id(), Some("b"));
     }
 
     #[test]
     fn no_applets_stays_on_desktop() {
         let mut h = Host::new(vec![], Mode::Applets);
         assert_eq!(h.mode(), Mode::Desktop);
-        assert_eq!(h.handle_keys(Keys::L_MENU), HostEvent::None);
+        assert_eq!(h.handle_keys(Keys::L_HOME), HostEvent::None);
     }
 
     #[test]
     fn render_works() {
         let mut h = host();
-        h.handle_keys(Keys::L_MENU);
+        h.handle_keys(Keys::L_HOME);
         let _ = h.render(Local::now());
         assert!(h.time_until_due(Instant::now()) > Duration::ZERO);
     }

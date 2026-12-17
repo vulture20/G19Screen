@@ -90,12 +90,19 @@ mod win {
                         break;
                     }
                 };
-                let KeyEvent::Down { key, profile } = ev else {
-                    continue;
-                };
                 if !in_active_session() {
                     continue;
                 }
+                let (key, profile) = match ev {
+                    KeyEvent::Down { key, profile } => (key, profile),
+                    KeyEvent::OpenSettings => {
+                        if let Err(e) = open_settings() {
+                            log!("Einstellungen: {e:#}");
+                        }
+                        continue;
+                    }
+                    KeyEvent::Up { .. } | KeyEvent::Profile(_) => continue,
+                };
                 if config_file.changed() {
                     config = load(&mut config_file, config);
                 }
@@ -128,6 +135,12 @@ mod win {
         let ok = unsafe { ProcessIdToSessionId(GetCurrentProcessId(), &mut own) }.is_ok();
         // SAFETY: ohne Parameter.
         !ok || own == unsafe { WTSGetActiveConsoleSessionId() }
+    }
+
+    /// Startet das Einstellungsfenster aus dem Programmordner.
+    fn open_settings() -> anyhow::Result<()> {
+        let exe = std::env::current_exe()?.with_file_name("g19screen-settings.exe");
+        input::launch(&exe.to_string_lossy(), None)
     }
 
     fn execute(action: &Action) -> anyhow::Result<()> {

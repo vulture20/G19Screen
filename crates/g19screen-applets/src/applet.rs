@@ -10,14 +10,15 @@ use chrono::{DateTime, Local};
 
 use crate::canvas::Canvas;
 
-/// Tasten, die an ein Applet weitergereicht werden. Links/Rechts und Menü
-/// verwendet der Rahmen selbst zum Blättern und Umschalten.
+/// Tasten, die an ein Applet weitergereicht werden. Home, Menü und Zurück
+/// verwendet der Rahmen selbst.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AppletKey {
     Up,
     Down,
+    Left,
+    Right,
     Ok,
-    Cancel,
 }
 
 /// Bereich, in den ein Applet zeichnen darf (unterhalb der Titelleiste,

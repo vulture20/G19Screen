@@ -20,7 +20,7 @@ use g19_protocol::{
     keys::Keys,
 };
 use g19_usb::G19;
-use g19screen_applets::{Host, HostEvent, Mode};
+use g19screen_applets::{HostEvent, Mode};
 use g19screen_ipc::{
     key_pipe::KeyEventServer, keys::KeyEvent, windows_shm::SharedFrameReader, FrameData,
 };
@@ -112,8 +112,11 @@ impl Device {
         }
     }
 
-    fn apply_settings(&self, cfg: &Config, brightness: u8) {
-        if let Err(e) = self.g19.control(&control::lcd_brightness(brightness)) {
+    fn apply_settings(&self, cfg: &Config) {
+        if let Err(e) = self
+            .g19
+            .control(&control::lcd_brightness(cfg.anzeige.helligkeit))
+        {
             log!("Helligkeit konnte nicht gesetzt werden: {e:#}");
         }
         if let (true, Some([r, g, b])) = (self.has_keys, cfg.tastatur.beleuchtung) {
@@ -201,8 +204,7 @@ pub fn run_loop(fps: u32, stop: &AtomicBool) {
         }
     };
     log!("Einstellungen: {}", config_file.path().display());
-    let mut host = Host::new(applets::create(&cfg, log), applets::start_mode(&cfg));
-    let mut brightness = cfg.anzeige.helligkeit;
+    let mut host = applets::build_host(&cfg, applets::start_mode(&cfg), log);
     let mut profile: u8 = 1;
     let key_server = match KeyEventServer::start() {
         Ok(s) => Some(s),
@@ -236,12 +238,11 @@ pub fn run_loop(fps: u32, stop: &AtomicBool) {
                     Ok(new) => {
                         log!("Einstellungen neu geladen.");
                         if new.applets != cfg.applets {
-                            host = Host::new(applets::create(&new, log), host.mode());
+                            host = applets::build_host(&new, host.mode(), log);
                         }
-                        brightness = new.anzeige.helligkeit;
                         cfg = new;
                         if let Some(d) = device.as_ref() {
-                            d.apply_settings(&cfg, brightness);
+                            d.apply_settings(&cfg);
                         }
                     }
                     Err(e) => log!("{e:#}. Die bisherigen Einstellungen bleiben aktiv."),
@@ -276,7 +277,7 @@ pub fn run_loop(fps: u32, stop: &AtomicBool) {
             match Device::open() {
                 Ok(d) => {
                     log!("G19 verbunden.");
-                    d.apply_settings(&cfg, brightness);
+                    d.apply_settings(&cfg);
                     d.show_profile(profile);
                     device = Some(d);
                     warned_usb = false;
@@ -311,15 +312,17 @@ pub fn run_loop(fps: u32, stop: &AtomicBool) {
         if !pressed.is_empty() {
             match host.handle_keys(pressed) {
                 HostEvent::ModeChanged(Mode::Desktop) => resend_desktop = true,
-                HostEvent::Brightness(delta) => {
-                    brightness = (i16::from(brightness) + i16::from(delta)).clamp(0, 100) as u8;
-                    dev.apply_settings(&cfg, brightness);
+                HostEvent::OpenSettings => {
+                    if let Some(s) = key_server.as_ref() {
+                        s.send(KeyEvent::OpenSettings);
+                    }
                 }
                 HostEvent::ModeChanged(Mode::Applets) | HostEvent::Redraw | HostEvent::None => {}
             }
         }
 
         // Bild bestimmen
+        host.poll(Instant::now());
         let frame = match host.mode() {
             Mode::Applets => {
                 let wait = host.time_until_due(Instant::now());

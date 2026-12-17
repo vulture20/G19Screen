@@ -96,6 +96,78 @@ pub enum NamedKey {
     VolumeMute,
 }
 
+impl NamedKey {
+    /// Alle benannten Tasten.
+    pub const ALL: [NamedKey; 28] = {
+        use NamedKey::*;
+        [
+            Enter,
+            Escape,
+            Tab,
+            Space,
+            Backspace,
+            Delete,
+            Insert,
+            Home,
+            End,
+            PageUp,
+            PageDown,
+            Left,
+            Right,
+            Up,
+            Down,
+            PrintScreen,
+            Pause,
+            Plus,
+            Minus,
+            Comma,
+            Period,
+            MediaPlayPause,
+            MediaStop,
+            MediaNext,
+            MediaPrev,
+            VolumeUp,
+            VolumeDown,
+            VolumeMute,
+        ]
+    };
+
+    /// Deutscher Name, wie er in der Einstellungsdatei steht.
+    pub const fn name(self) -> &'static str {
+        use NamedKey::*;
+        match self {
+            Enter => "Eingabe",
+            Escape => "Esc",
+            Tab => "Tab",
+            Space => "Leertaste",
+            Backspace => "Rück",
+            Delete => "Entf",
+            Insert => "Einfg",
+            Home => "Pos1",
+            End => "Ende",
+            PageUp => "BildAuf",
+            PageDown => "BildAb",
+            Left => "Links",
+            Right => "Rechts",
+            Up => "Oben",
+            Down => "Unten",
+            PrintScreen => "Druck",
+            Pause => "Pause",
+            Plus => "Plus",
+            Minus => "Minus",
+            Comma => "Komma",
+            Period => "Punkt",
+            MediaPlayPause => "Wiedergabe",
+            MediaStop => "Stopp",
+            MediaNext => "Weiter",
+            MediaPrev => "Zurück",
+            VolumeUp => "Lauter",
+            VolumeDown => "Leiser",
+            VolumeMute => "Stumm",
+        }
+    }
+}
+
 /// Die eigentliche Taste eines Kürzels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Key {
@@ -227,7 +299,7 @@ impl fmt::Display for Shortcut {
         match self.key {
             Key::Char(c) => write!(f, "{c}"),
             Key::F(n) => write!(f, "F{n}"),
-            Key::Named(n) => write!(f, "{n:?}"),
+            Key::Named(n) => f.write_str(n.name()),
         }
     }
 }
@@ -261,6 +333,24 @@ mod tests {
         assert!("Hyper+A".parse::<Shortcut>().is_err());
         assert!("F25".parse::<Shortcut>().is_err());
         assert!("".parse::<Shortcut>().is_err());
+    }
+
+    #[test]
+    fn all_names_roundtrip() {
+        for n in NamedKey::ALL {
+            let s = Shortcut {
+                modifiers: vec![Modifier::Ctrl],
+                key: Key::Named(n),
+            };
+            assert_eq!(s.to_string().parse::<Shortcut>().unwrap(), s, "{n:?}");
+        }
+        for k in [Key::Char('A'), Key::Char('7'), Key::F(12)] {
+            let s = Shortcut {
+                modifiers: vec![],
+                key: k,
+            };
+            assert_eq!(s.to_string().parse::<Shortcut>().unwrap(), s);
+        }
     }
 
     #[test]

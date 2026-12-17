@@ -28,13 +28,15 @@ pub const TEMPLATE: &str = r#"# Einstellungen für G19Screen
 # Änderungen werden nach dem Speichern innerhalb weniger Sekunden übernommen.
 # Fehler in dieser Datei stehen in service.log bzw. agent.log.
 
+# Am bequemsten bearbeitest du alles im Fenster „G19Screen-Einstellungen“
+# (Startmenü oder Menü-Taste neben dem Display).
+
 [anzeige]
 # Helligkeit des Displays in Prozent (0 bis 100).
-# Auf dem Desktop lässt sie sich auch mit den Tasten Oben/Unten ändern.
 helligkeit = 100
 
 # Was nach dem Start angezeigt wird: "desktop" oder "applets".
-# Umschalten jederzeit mit der Menü-Taste neben dem Display.
+# Umschalten jederzeit mit der Home-Taste neben dem Display.
 start = "desktop"
 
 [tastatur]
@@ -43,9 +45,14 @@ start = "desktop"
 # beleuchtung = [255, 255, 255]
 
 [applets]
-# Welche Applets in welcher Reihenfolge angezeigt werden.
-# Verfügbar: "uhr", "system"
+# Aktive Applets in Anzeigereihenfolge. Verfügbar: "uhr", "system"
 liste = ["uhr", "system"]
+
+# Hinzugefügte, aber ausgeschaltete Applets.
+inaktiv = []
+
+# Automatisch alle so viele Sekunden zum nächsten Applet wechseln (0 = aus).
+rotation = 0
 
 # Belegung der G-Tasten. Mit M1, M2 und M3 wählst du eine von drei
 # Belegungen; die LED der gewählten M-Taste leuchtet.
@@ -106,6 +113,9 @@ pub struct Keyboard {
 #[serde(default, deny_unknown_fields)]
 pub struct Applets {
     pub liste: Vec<String>,
+    pub inaktiv: Vec<String>,
+    /// Sekunden bis zum automatischen Wechsel, 0 = aus.
+    pub rotation: u32,
 }
 
 /// Belegung der G-Tasten für die drei M-Profile.
@@ -135,6 +145,8 @@ impl Default for Applets {
     fn default() -> Self {
         Self {
             liste: DEFAULT_APPLETS.iter().map(|s| s.to_string()).collect(),
+            inaktiv: Vec::new(),
+            rotation: 0,
         }
     }
 }
@@ -233,6 +245,25 @@ impl ConfigFile {
         Config::parse(&text).with_context(|| format!("Fehler in {}", self.path.display()))
     }
 
+    /// Speichert die Einstellungen. Kommentare und Aufbau der vorhandenen
+    /// Datei bleiben erhalten; fehlt sie, dient die Vorlage als Grundlage.
+    pub fn save(&mut self, cfg: &Config) -> Result<()> {
+        let text = std::fs::read_to_string(&self.path).unwrap_or_else(|_| TEMPLATE.to_string());
+        let new = update_text(&text, cfg)?;
+        if let Some(dir) = self.path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        let tmp = self.path.with_extension("toml.neu");
+        std::fs::write(&tmp, new.replace("\r\n", "\n").replace('\n', "\r\n"))
+            .with_context(|| format!("{} kann nicht geschrieben werden", tmp.display()))?;
+        std::fs::rename(&tmp, &self.path)
+            .with_context(|| format!("{} kann nicht ersetzt werden", self.path.display()))?;
+        self.modified = std::fs::metadata(&self.path)
+            .and_then(|m| m.modified())
+            .ok();
+        Ok(())
+    }
+
     /// `true`, wenn sich die Datei seit dem letzten Laden geändert hat.
     pub fn changed(&self) -> bool {
         let now = std::fs::metadata(&self.path)
@@ -240,6 +271,94 @@ impl ConfigFile {
             .ok();
         now != self.modified
     }
+}
+
+fn action_table(action: &Action) -> toml_edit::InlineTable {
+    let mut t = toml_edit::InlineTable::new();
+    match action {
+        Action::Shortcut(s) => {
+            t.insert("kuerzel", s.to_string().into());
+        }
+        Action::Text(text) => {
+            t.insert("text", text.as_str().into());
+        }
+        Action::Launch { target, args } => {
+            t.insert("starte", target.as_str().into());
+            if let Some(a) = args {
+                t.insert("argumente", a.as_str().into());
+            }
+        }
+    }
+    t
+}
+
+/// Schreibt `cfg` in einen vorhandenen TOML-Text und behält dabei
+/// Kommentare und Reihenfolge bei.
+pub fn update_text(text: &str, cfg: &Config) -> Result<String> {
+    use toml_edit::{value, Array, DocumentMut, Item, Table};
+
+    let mut doc: DocumentMut = text.parse().context("config.toml ist kein gültiges TOML")?;
+
+    fn table<'a>(parent: &'a mut Table, key: &str) -> Result<&'a mut Table> {
+        let item = parent.entry(key).or_insert(Item::Table(Table::new()));
+        item.as_table_mut()
+            .ok_or_else(|| anyhow::anyhow!("[{key}] muss eine Tabelle sein"))
+    }
+
+    let root = doc.as_table_mut();
+    let anzeige = table(root, "anzeige")?;
+    anzeige["helligkeit"] = value(i64::from(cfg.anzeige.helligkeit.min(100)));
+    anzeige["start"] = value(match cfg.anzeige.start {
+        Start::Desktop => "desktop",
+        Start::Applets => "applets",
+    });
+
+    let tastatur = table(root, "tastatur")?;
+    match cfg.tastatur.beleuchtung {
+        Some(rgb) => {
+            tastatur["beleuchtung"] = value(rgb.iter().map(|c| i64::from(*c)).collect::<Array>());
+        }
+        None => {
+            tastatur.remove("beleuchtung");
+        }
+    }
+
+    let applets = table(root, "applets")?;
+    applets["liste"] = value(
+        cfg.applets
+            .liste
+            .iter()
+            .map(String::as_str)
+            .collect::<Array>(),
+    );
+    applets["inaktiv"] = value(
+        cfg.applets
+            .inaktiv
+            .iter()
+            .map(String::as_str)
+            .collect::<Array>(),
+    );
+    applets["rotation"] = value(i64::from(cfg.applets.rotation));
+
+    let tasten = table(root, "tasten")?;
+    tasten.set_implicit(true);
+    for m in 1..=3u8 {
+        let name = format!("m{m}");
+        let profile = cfg.tasten.profile(m).expect("1 bis 3");
+        let t = table(tasten, &name)?;
+        let old: Vec<String> = t.iter().map(|(k, _)| k.to_string()).collect();
+        for k in old {
+            t.remove(&k);
+        }
+        for n in 1..=12 {
+            let key = format!("G{n}");
+            if let Some(a) = profile.0.get(&key) {
+                t[&key] = value(action_table(a));
+            }
+        }
+    }
+
+    Ok(doc.to_string())
 }
 
 #[cfg(test)]
@@ -300,6 +419,55 @@ mod tests {
         assert!(Config::parse("[tasten.m1]\nG1 = { kuerzel = \"Strg+Quatsch\" }\n").is_err());
         assert!(Config::parse("[tasten.m1]\nG1 = { text = \"x\", starte = \"y\" }\n").is_err());
         assert!(Config::parse("[tasten.m4]\n").is_err());
+    }
+
+    #[test]
+    fn update_keeps_comments_and_roundtrips() {
+        let mut cfg = Config::default();
+        cfg.anzeige.helligkeit = 40;
+        cfg.anzeige.start = Start::Applets;
+        cfg.tastatur.beleuchtung = Some([10, 20, 30]);
+        cfg.applets.liste = vec!["system".into()];
+        cfg.applets.inaktiv = vec!["uhr".into()];
+        cfg.applets.rotation = 10;
+        cfg.tasten.m1.0.insert(
+            "G1".into(),
+            Action::Shortcut("Strg+Umschalt+M".parse().unwrap()),
+        );
+        cfg.tasten
+            .m1
+            .0
+            .insert("G10".into(), Action::Text("Hallo \"Welt\"".into()));
+        cfg.tasten.m3.0.insert(
+            "G2".into(),
+            Action::Launch {
+                target: r"C:\Program Files\x.exe".into(),
+                args: Some("--a".into()),
+            },
+        );
+        let text = update_text(TEMPLATE, &cfg).unwrap();
+        assert!(text.contains("# Einstellungen für G19Screen"));
+        assert!(text.contains("Mögliche Aktionen"));
+        assert_eq!(Config::parse(&text).unwrap(), cfg);
+
+        // und wieder zurück
+        let back = update_text(&text, &Config::default()).unwrap();
+        assert_eq!(Config::parse(&back).unwrap(), Config::default());
+    }
+
+    #[test]
+    fn save_creates_file() {
+        let dir = std::env::temp_dir().join(format!("g19screen-save-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut f = ConfigFile::new(dir.join("config.toml"));
+        let mut cfg = Config::default();
+        cfg.anzeige.helligkeit = 55;
+        f.save(&cfg).unwrap();
+        assert!(!f.changed());
+        assert_eq!(f.load().unwrap(), cfg);
+        let raw = std::fs::read_to_string(f.path()).unwrap();
+        assert!(raw.contains("\r\n") && !raw.contains("\r\r"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

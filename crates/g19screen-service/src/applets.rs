@@ -4,7 +4,9 @@
 
 //! Verbindet die Einstellungen mit den eingebauten Applets.
 
-use g19screen_applets::{applets, Applet, Mode};
+use std::time::Duration;
+
+use g19screen_applets::{applets, Applet, Host, Mode};
 use g19screen_config::{Config, Start};
 
 /// Startansicht aus den Einstellungen.
@@ -13,6 +15,15 @@ pub fn start_mode(cfg: &Config) -> Mode {
         Start::Desktop => Mode::Desktop,
         Start::Applets => Mode::Applets,
     }
+}
+
+/// Erzeugt den Applet-Rahmen samt Rotation aus den Einstellungen.
+pub fn build_host(cfg: &Config, mode: Mode, warn: impl Fn(&str)) -> Host {
+    let mut host = Host::new(create(cfg, warn), mode);
+    host.set_rotation(
+        (cfg.applets.rotation > 0).then(|| Duration::from_secs(u64::from(cfg.applets.rotation))),
+    );
+    host
 }
 
 /// Erzeugt die Applets in der eingestellten Reihenfolge. Unbekannte Namen

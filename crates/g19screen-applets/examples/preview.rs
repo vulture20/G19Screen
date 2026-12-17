@@ -41,7 +41,7 @@ fn main() {
     let mut host = Host::new(applets, Mode::Applets);
     for (i, name) in names.iter().enumerate() {
         if i > 0 {
-            host.handle_keys(Keys::L_RIGHT);
+            host.handle_keys(Keys::L_CANCEL);
         }
         host.render(now);
         let img = image::RgbaImage::from_raw(320, 240, host.canvas().rgba().to_vec()).unwrap();

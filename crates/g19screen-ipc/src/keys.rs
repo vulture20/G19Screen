@@ -5,7 +5,7 @@
 //! Tastenereignisse vom Dienst an den Tasten-Helfer in der Windows-Sitzung.
 //!
 //! Übertragen wird eine Zeile Text je Ereignis, z. B. `down 5 1` (G5 im
-//! Profil M1 gedrückt), `up 5 1` oder `profile 2`.
+//! Profil M1 gedrückt), `up 5 1`, `profile 2` oder `settings`.
 
 /// Name der Named Pipe.
 pub const PIPE_NAME: &str = r"\\.\pipe\G19ScreenKeys";
@@ -19,6 +19,8 @@ pub enum KeyEvent {
     Up { key: u8, profile: u8 },
     /// Profil gewechselt (M1–M3).
     Profile(u8),
+    /// Menü-Taste: Einstellungsfenster öffnen.
+    OpenSettings,
 }
 
 impl KeyEvent {
@@ -28,6 +30,7 @@ impl KeyEvent {
             KeyEvent::Down { key, profile } => format!("down {key} {profile}\n"),
             KeyEvent::Up { key, profile } => format!("up {key} {profile}\n"),
             KeyEvent::Profile(p) => format!("profile {p}\n"),
+            KeyEvent::OpenSettings => "settings\n".to_string(),
         }
     }
 
@@ -46,6 +49,7 @@ impl KeyEvent {
                 profile: num()?,
             },
             "profile" => KeyEvent::Profile(num()?),
+            "settings" => KeyEvent::OpenSettings,
             _ => return None,
         };
         let ok = match ev {
@@ -53,6 +57,7 @@ impl KeyEvent {
                 (1..=12).contains(&key) && (1..=3).contains(&profile)
             }
             KeyEvent::Profile(p) => (1..=3).contains(&p),
+            KeyEvent::OpenSettings => true,
         };
         ok.then_some(ev)
     }
@@ -71,6 +76,7 @@ mod tests {
                 profile: 3,
             },
             KeyEvent::Profile(2),
+            KeyEvent::OpenSettings,
         ] {
             assert_eq!(KeyEvent::parse(ev.to_line().trim_end()), Some(ev));
         }

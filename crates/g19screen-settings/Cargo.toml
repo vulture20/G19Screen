@@ -1,0 +1,20 @@
+[package]
+name = "g19screen-settings"
+description = "Einstellungsfenster für G19Screen: Tastenbelegung, Anzeige und Applets"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+g19screen-config = { path = "../g19screen-config" }
+eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[target.'cfg(windows)'.dependencies]
+rfd = { version = "0.18", default-features = false }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Nur zum Ausprobieren und für Vorschaubilder unter Linux
+eframe = { version = "0.38", default-features = false, features = ["x11"] }
