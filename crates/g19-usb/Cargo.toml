@@ -1,0 +1,13 @@
+[package]
+name = "g19-usb"
+description = "USB-Zugriff auf Display und Tasten der Logitech G19 (nusb, WinUSB)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+g19-protocol = { path = "../g19-protocol" }
+anyhow = "1"
+nusb = "0.2"

@@ -9,8 +9,8 @@ authors.workspace = true
 
 [dependencies]
 g19-protocol = { path = "../g19-protocol" }
+g19-usb = { path = "../g19-usb" }
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
-futures-lite = "2"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "gif"] }
 nusb = "0.2"

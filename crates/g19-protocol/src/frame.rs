@@ -192,6 +192,60 @@ impl Frame {
         Ok(())
     }
 
+    /// Kodiert ein Bild beliebiger Größe und skaliert es dabei auf 320×240.
+    ///
+    /// Jedes Zielpixel ist der Mittelwert des passenden Quellbereichs. Ist das
+    /// Seitenverhältnis nicht 4:3, wird das Bild verzerrt.
+    pub fn from_scaled(
+        pixels: &[u8],
+        width: usize,
+        height: usize,
+        stride: usize,
+        format: PixelFormat,
+    ) -> Result<Self, FrameError> {
+        if width == WIDTH && height == HEIGHT {
+            return Self::from_pixels(pixels, stride, format);
+        }
+        let bpp = format.bytes_per_pixel();
+        let row_len = width * bpp;
+        if width == 0 || height == 0 || stride < row_len {
+            return Err(FrameError::StrideTooSmall {
+                needed: row_len.max(1),
+                got: stride,
+            });
+        }
+        let needed = stride * (height - 1) + row_len;
+        if pixels.len() < needed {
+            return Err(FrameError::BufferTooSmall {
+                needed,
+                got: pixels.len(),
+            });
+        }
+
+        let mut frame = Self::new();
+        for ty in 0..HEIGHT {
+            let y0 = ty * height / HEIGHT;
+            let y1 = ((ty + 1) * height / HEIGHT).max(y0 + 1);
+            for tx in 0..WIDTH {
+                let x0 = tx * width / WIDTH;
+                let x1 = ((tx + 1) * width / WIDTH).max(x0 + 1);
+                let (mut r, mut g, mut b, mut n) = (0u32, 0u32, 0u32, 0u32);
+                for y in y0..y1 {
+                    for x in x0..x1 {
+                        let off = y * stride + x * bpp;
+                        let (pr, pg, pb) = format.rgb(&pixels[off..off + bpp]);
+                        r += u32::from(pr);
+                        g += u32::from(pg);
+                        b += u32::from(pb);
+                        n += 1;
+                    }
+                }
+                frame.set_pixel(tx, ty, (r / n) as u8, (g / n) as u8, (b / n) as u8);
+            }
+        }
+        Ok(frame)
+    }
+
     /// Setzt ein einzelnes Pixel (für einfache Testmuster).
     pub fn set_pixel(&mut self, x: usize, y: usize, r: u8, g: u8, b: u8) {
         if x >= WIDTH || y >= HEIGHT {
@@ -269,6 +323,37 @@ mod tests {
         let mut rgb = vec![0u8; WIDTH * HEIGHT * 3];
         let o = (20 * WIDTH + 10) * 3;
         rgb[o + 1] = 255;
+        let b = Frame::from_pixels(&rgb, WIDTH * 3, PixelFormat::Rgb8).unwrap();
+        assert_eq!(a.as_bytes(), b.as_bytes());
+    }
+
+    #[test]
+    fn scaled_640x480_averages_2x2_blocks() {
+        let (w, h) = (640, 480);
+        let mut bgra = vec![0u8; w * h * 4];
+        // Block (0,0)-(1,1): zwei weiße, zwei schwarze Pixel -> mittleres Grau
+        for (x, y) in [(0, 0), (1, 1)] {
+            let o = (y * w + x) * 4;
+            bgra[o..o + 3].copy_from_slice(&[255, 255, 255]);
+        }
+        // Pixel (2..4, 0..2) komplett rot -> Zielpixel (1, 0) rot
+        for y in 0..2 {
+            for x in 2..4 {
+                let o = (y * w + x) * 4;
+                bgra[o + 2] = 255;
+            }
+        }
+        let f = Frame::from_scaled(&bgra, w, h, w * 4, PixelFormat::Bgra8).unwrap();
+        let mut expect = Frame::new();
+        expect.set_pixel(0, 0, 127, 127, 127);
+        expect.set_pixel(1, 0, 255, 0, 0);
+        assert_eq!(f.as_bytes(), expect.as_bytes());
+    }
+
+    #[test]
+    fn scaled_native_size_is_identity() {
+        let rgb = vec![200u8; WIDTH * HEIGHT * 3];
+        let a = Frame::from_scaled(&rgb, WIDTH, HEIGHT, WIDTH * 3, PixelFormat::Rgb8).unwrap();
         let b = Frame::from_pixels(&rgb, WIDTH * 3, PixelFormat::Rgb8).unwrap();
         assert_eq!(a.as_bytes(), b.as_bytes());
     }

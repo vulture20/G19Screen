@@ -1,0 +1,25 @@
+[package]
+name = "g19screen-driver"
+description = "IddCx-Treiber (UMDF): meldet das Display der Logitech G19 als Monitor bei Windows an"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lib]
+name = "G19ScreenDriver"
+crate-type = ["cdylib"]
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[dependencies]
+g19screen-ipc = { path = "../g19screen-ipc" }
+log = "0.4"
+thiserror = "2"
+
+[target.'cfg(windows)'.dependencies]
+wdf-umdf-sys = { path = "../wdf-umdf-sys" }
+wdf-umdf = { path = "../wdf-umdf" }
+windows.workspace = true
