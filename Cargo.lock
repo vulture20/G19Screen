@@ -1023,7 +1023,7 @@ dependencies = [
 
 [[package]]
 name = "g19-plugin-abfahrten"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "chrono",
  "g19screen-plugin",
@@ -1034,7 +1034,7 @@ dependencies = [
 
 [[package]]
 name = "g19-plugin-home-assistant"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "g19screen-plugin",
  "g19screen-update",
@@ -1044,7 +1044,7 @@ dependencies = [
 
 [[package]]
 name = "g19-plugin-jetzt-laeuft"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "base64 0.22.1",
  "g19screen-plugin",
@@ -1055,7 +1055,7 @@ dependencies = [
 
 [[package]]
 name = "g19-plugin-netzwerk"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "g19screen-plugin",
  "g19screen-update",
@@ -1066,7 +1066,7 @@ dependencies = [
 
 [[package]]
 name = "g19-plugin-spritpreise"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "g19screen-plugin",
  "g19screen-update",
@@ -1076,7 +1076,7 @@ dependencies = [
 
 [[package]]
 name = "g19-plugin-termine"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -1088,7 +1088,7 @@ dependencies = [
 
 [[package]]
 name = "g19-plugin-timer"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "g19screen-plugin",
  "serde_json",
@@ -1096,7 +1096,7 @@ dependencies = [
 
 [[package]]
 name = "g19-plugin-wetter"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "base64 0.22.1",
  "g19screen-plugin",
@@ -1108,11 +1108,11 @@ dependencies = [
 
 [[package]]
 name = "g19-protocol"
-version = "0.6.0"
+version = "0.6.1"
 
 [[package]]
 name = "g19-usb"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "anyhow",
  "g19-protocol",
@@ -1121,7 +1121,7 @@ dependencies = [
 
 [[package]]
 name = "g19ctl"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -1133,10 +1133,11 @@ dependencies = [
 
 [[package]]
 name = "g19screen-agent"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "anyhow",
  "chrono",
+ "g19screen-claude",
  "g19screen-config",
  "g19screen-ipc",
  "g19screen-plugin",
@@ -1144,11 +1145,12 @@ dependencies = [
  "serde",
  "serde_json",
  "windows 0.58.0",
+ "winresource",
 ]
 
 [[package]]
 name = "g19screen-applets"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "ab_glyph",
  "base64 0.22.1",
@@ -1168,8 +1170,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "g19screen-claude"
+version = "0.6.1"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "chrono",
+ "g19screen-config",
+ "g19screen-update",
+ "getrandom 0.2.17",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "g19screen-config"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "anyhow",
  "serde",
@@ -1180,7 +1197,7 @@ dependencies = [
 
 [[package]]
 name = "g19screen-driver"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "g19screen-ipc",
  "log",
@@ -1192,14 +1209,14 @@ dependencies = [
 
 [[package]]
 name = "g19screen-ipc"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "windows 0.58.0",
 ]
 
 [[package]]
 name = "g19screen-plugin"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -1207,7 +1224,7 @@ dependencies = [
 
 [[package]]
 name = "g19screen-service"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1222,29 +1239,32 @@ dependencies = [
 
 [[package]]
 name = "g19screen-settings"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "eframe",
+ "g19screen-claude",
  "g19screen-config",
  "g19screen-update",
  "image",
  "rfd",
  "windows 0.58.0",
+ "winresource",
 ]
 
 [[package]]
 name = "g19screen-setup"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "anyhow",
  "clap",
  "g19screen-update",
  "windows 0.58.0",
+ "winresource",
 ]
 
 [[package]]
 name = "g19screen-update"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "anyhow",
  "rustls",
@@ -4127,6 +4147,16 @@ checksum = "a277a57398d4bfa075df44f501a17cfdf8542d224f0d36095a2adc7aee4ef0a5"
 dependencies = [
  "cfg-if",
  "windows-sys 0.48.0",
+]
+
+[[package]]
+name = "winresource"
+version = "0.1.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a2bc6d36480b829272a5bdabf08e6dca8004761c1da7e35efef800540c66221b"
+dependencies = [
+ "toml",
+ "version_check",
 ]
 
 [[package]]

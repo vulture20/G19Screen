@@ -163,13 +163,20 @@ die Einstellung **Zertifikat nicht prüfen** (nur im eigenen Heimnetz
 verwenden). Der Schlüssel steht im Klartext in `config.toml`, die alle
 Benutzer dieses PCs lesen können.
 
-**Claude-Nutzung:** Voraussetzung ist [Claude Code](https://claude.com/claude-code),
-auf diesem PC mit deinem Claude-Abo angemeldet. Dann genügt es, das Applet
-hinzuzufügen. Der Tasten-Helfer liest die Anmeldung von Claude Code
-(`%USERPROFILE%\.claude\.credentials.json`), fragt die Nutzung ab und legt
-nur die Prozentwerte in `%ProgramData%\G19Screen\claude-nutzung.json` ab; der
-Schlüssel selbst wird nicht gespeichert und nicht erneuert. Meldet das Applet
-„Anmeldung abgelaufen“, starte Claude Code einmal.
+**Claude-Nutzung:** Voraussetzung ist ein Claude-Abo (Pro oder Max). Füge das
+Applet hinzu und öffne seine **Einstellungen**. Dort startet **Bei Claude
+anmelden** die Anmeldeseite von Claude im Browser. Nach „Autorisieren“ zeigt
+Claude einen Code; kopiere ihn in das Feld und klicke **Bestätigen**. Das
+funktioniert auch, wenn du nur die Claude-Desktop-App nutzt.
+
+Die Anmeldung (Zugangs- und Erneuerungsschlüssel) liegt nur in deinem
+Benutzerprofil unter `%LOCALAPPDATA%\G19Screen\claude-anmeldung.json`, nicht
+in der für alle lesbaren `config.toml`. Der Tasten-Helfer erneuert den
+Zugangsschlüssel selbst, fragt die Nutzung ab und legt nur die Prozentwerte in
+`%ProgramData%\G19Screen\claude-nutzung.json` ab. **Abmelden** in denselben
+Einstellungen löscht die Anmeldung. Ohne eigene Anmeldung nutzt G19Screen wie
+bisher die Anmeldung von Claude Code (`%USERPROFILE%\.claude\.credentials.json`),
+falls vorhanden.
 
 > Hinweis: Anthropic bietet für die Abo-Nutzung keine offizielle
 > Schnittstelle. Das Applet nutzt denselben Endpunkt wie `/usage` in Claude
@@ -414,6 +421,7 @@ crates/
   g19screen-driver/   IddCx-Treiber (UMDF): meldet den 320×240-Monitor an
   g19screen-agent/    Tasten-Helfer in der Windows-Sitzung: führt die G-Tasten aus
   g19screen-applets/  Applets: Zeichenfläche, Schrift, Umschalten, Uhr und System
+  g19screen-claude/   Claude-Nutzung: eigene Anmeldung (OAuth mit PKCE), Erneuerung, Abfrage
   g19screen-config/   Einstellungsdatei config.toml (lesen, prüfen, schreiben), Plugin-Verzeichnis
   g19screen-ipc/      Bildübergabe Treiber → Dienst über Shared Memory, Tasten-Kanal
   g19screen-plugin/   Protokoll und Hilfen für Plugins in Rust

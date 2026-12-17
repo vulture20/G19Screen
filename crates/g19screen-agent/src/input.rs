@@ -11,7 +11,9 @@ use windows::{
     Win32::{
         Foundation::HWND,
         UI::{
-            Input::KeyboardAndMouse::*, Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL,
+            Input::KeyboardAndMouse::*,
+            Shell::ShellExecuteW,
+            WindowsAndMessaging::{AllowSetForegroundWindow, ASFW_ANY, SW_SHOWNORMAL},
         },
     },
 };
@@ -159,8 +161,31 @@ pub fn type_text(text: &str) -> Result<()> {
     send(&inputs)
 }
 
+/// Erlaubt dem nächsten gestarteten Programm, sein Fenster in den
+/// Vordergrund zu bringen.
+///
+/// Windows lässt das nur Prozesse zu, die die letzte Eingabe erhalten haben.
+/// Die G-Tasten kommen aber über den Dienst und nicht als Eingabe an, deshalb
+/// öffneten sich Fenster sonst hinter dem aktiven Programm. Eine leere
+/// Mauseingabe (keine Bewegung, keine Taste) macht den Tasten-Helfer zum
+/// Empfänger der letzten Eingabe; danach darf er die Freigabe weitergeben.
+fn allow_foreground() {
+    let dummy = INPUT {
+        r#type: INPUT_MOUSE,
+        Anonymous: INPUT_0 {
+            mi: MOUSEINPUT::default(),
+        },
+    };
+    // SAFETY: gültige INPUT-Struktur; Fehler sind hier unkritisch.
+    unsafe {
+        SendInput(&[dummy], std::mem::size_of::<INPUT>() as i32);
+        let _ = AllowSetForegroundWindow(ASFW_ANY);
+    }
+}
+
 /// Öffnet ein Programm, eine Datei oder eine Webseite wie per Doppelklick.
 pub fn launch(target: &str, args: Option<&str>) -> Result<()> {
+    allow_foreground();
     let target = HSTRING::from(target);
     let args = args.map(HSTRING::from);
     // SAFETY: alle Zeichenketten leben bis zum Ende des Aufrufs.

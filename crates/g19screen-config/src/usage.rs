@@ -5,7 +5,7 @@
 //! Zwischenablage für die Claude-Nutzung: `%ProgramData%\G19Screen\claude-nutzung.json`.
 //!
 //! Der Tasten-Helfer fragt die Nutzung in der Sitzung des Benutzers ab (nur
-//! dort liegt die Anmeldung von Claude Code) und schreibt hier nur die
+//! dort liegt die Anmeldung bei Claude) und schreibt hier nur die
 //! Prozentwerte hinein, nie den Zugangsschlüssel. Der Dienst liest die Datei
 //! für das Applet „Claude“.
 

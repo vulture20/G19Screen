@@ -3,7 +3,7 @@
 ; Copyright (C) 2026 G19Screen-Mitwirkende
 ;
 ; Inno-Setup-Skript für den G19Screen-Installer. Wird von der CI gebaut:
-;   ISCC /DAppVersion=0.6.0 /DSourceDir=..\package /O..\dist G19Screen.iss
+;   ISCC /DAppVersion=0.6.1 /DSourceDir=..\package /O..\dist G19Screen.iss
 ;
 ; Ablauf bei Installation und Update:
 ;   1. Laufenden Dienst stoppen und austragen (nur bei Update)
@@ -45,6 +45,8 @@ WizardStyle=modern
 SetupIconFile=..\assets\g19screen.ico
 UninstallDisplayIcon={app}\g19screen.ico
 PrivilegesRequired=admin
+; Die Claude-Anmeldung liegt im Profil des Benutzers; sie wird beim Deinstallieren entfernt.
+UsedUserAreasWarning=no
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 ; IddCx 1.4 braucht Windows 10, Version 2004 oder neuer
@@ -66,9 +68,9 @@ Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 Name: "{commonappdata}\G19Screen"; Permissions: users-modify
 
 [Icons]
-Name: "{group}\Nach Updates suchen"; Filename: "{app}\g19screen-setup.exe"; Parameters: "update --pause"
+Name: "{group}\Nach Updates suchen"; Filename: "{app}\g19screen-setup.exe"; Parameters: "update --pause"; IconFilename: "{app}\g19screen.ico"
 Name: "{group}\Anleitung"; Filename: "{app}\README.md"
-Name: "{group}\G19Screen-Einstellungen"; Filename: "{app}\g19screen-settings.exe"
+Name: "{group}\G19Screen-Einstellungen"; Filename: "{app}\g19screen-settings.exe"; IconFilename: "{app}\g19screen.ico"
 Name: "{group}\Dienst-Protokoll"; Filename: "{commonappdata}\G19Screen\service.log"
 Name: "{group}\G19Screen deinstallieren"; Filename: "{uninstallexe}"
 
@@ -89,6 +91,8 @@ Type: filesandordirs; Name: "{app}\plugins"
 Type: files; Name: "{app}\install.log"
 Type: filesandordirs; Name: "{commonappdata}\G19Screen\plugins"
 Type: files; Name: "{commonappdata}\G19Screen\claude-nutzung.json"
+Type: files; Name: "{localappdata}\G19Screen\claude-anmeldung.json"
+Type: dirifempty; Name: "{localappdata}\G19Screen"
 Type: dirifempty; Name: "{app}"
 
 [UninstallRun]

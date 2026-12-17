@@ -11,6 +11,7 @@
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+mod claude;
 mod model;
 mod pages;
 mod update;
@@ -122,6 +123,10 @@ pub struct App {
     pub add_choice: Option<&'static str>,
     /// Applet, dessen Einstellungen gerade offen sind.
     pub applet_dialog: Option<&'static str>,
+    /// Anmeldung für das Applet „Claude-Nutzung“.
+    pub claude: claude::ClaudeLogin,
+    /// Fenster beim Start einmal in den Vordergrund geholt.
+    focused: bool,
 }
 
 impl App {
@@ -163,6 +168,8 @@ impl App {
             updater: update::Updater::default(),
             add_choice: None,
             applet_dialog: None,
+            claude: claude::ClaudeLogin::default(),
+            focused: false,
         }
     }
 
@@ -185,6 +192,11 @@ impl App {
 
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        if !self.focused {
+            // per G19-Menütaste gestartet: nicht hinter dem aktiven Fenster öffnen
+            self.focused = true;
+            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Focus);
+        }
         egui::Panel::top("tabs").show(ui, |ui| {
             ui.add_space(8.0);
             ui.horizontal(|ui| {

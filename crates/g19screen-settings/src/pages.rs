@@ -445,6 +445,10 @@ pub fn applet_settings(app: &mut App, ctx: &egui::Context) {
                     ui.end_row();
                 }
             });
+        if info.id == crate::claude::APPLET {
+            ui.add_space(12.0);
+            app.claude.ui(ui);
+        }
         ui.add_space(16.0);
         ui.horizontal(|ui| {
             if ui.button("Standardwerte").clicked() {
@@ -461,6 +465,7 @@ pub fn applet_settings(app: &mut App, ctx: &egui::Context) {
     });
     if close || modal.should_close() {
         app.applet_dialog = None;
+        app.claude.refresh();
     }
 }
 
