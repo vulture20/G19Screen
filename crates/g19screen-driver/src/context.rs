@@ -101,7 +101,7 @@ impl DeviceContext {
             EndPointDiagnostics: IDDCX_ENDPOINT_DIAGNOSTIC_INFO {
                 Size: size_of::<IDDCX_ENDPOINT_DIAGNOSTIC_INFO>() as u32,
                 GammaSupport: IDDCX_FEATURE_IMPLEMENTATION::IDDCX_FEATURE_IMPLEMENTATION_NONE,
-                TransmissionType: IDDCX_TRANSMISSION_TYPE::IDDCX_TRANSMISSION_TYPE_WIRED_USB2,
+                TransmissionType: IDDCX_TRANSMISSION_TYPE::IDDCX_TRANSMISSION_TYPE_WIRED_OTHER,
                 pEndPointFriendlyName: w!("G19Screen").as_ptr(),
                 pEndPointManufacturerName: w!("G19Screen-Projekt").as_ptr(),
                 pEndPointModelName: w!("G19 LCD").as_ptr(),
