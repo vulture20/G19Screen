@@ -6,7 +6,7 @@
 //! der Woche, jeweils mit Zeitpunkt des Zurücksetzens.
 //!
 //! Die Werte holt der Tasten-Helfer in der Sitzung des Benutzers (dort liegt
-//! die Anmeldung von Claude Code) und legt sie in
+//! die Anmeldung bei Claude) und legt sie in
 //! `%ProgramData%\G19Screen\claude-nutzung.json` ab. Das Applet liest nur diese
 //! Datei.
 
@@ -157,8 +157,8 @@ impl<S: UsageSource> Applet for Claude<S> {
                     c,
                     &[
                         "Warte auf Daten …",
-                        "Claude Code muss auf diesem PC",
-                        "angemeldet sein.",
+                        "Anmelden: Einstellungen,",
+                        "Applets, Claude, Einstellungen.",
                     ],
                 )
             }

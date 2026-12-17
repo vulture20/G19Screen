@@ -6,6 +6,7 @@ members = [
     "crates/g19ctl",
     "crates/g19screen-agent",
     "crates/g19screen-applets",
+    "crates/g19screen-claude",
     "crates/g19screen-config",
     "crates/g19screen-plugin",
     "crates/g19screen-settings",
@@ -32,6 +33,7 @@ default-members = [
     "crates/g19ctl",
     "crates/g19screen-agent",
     "crates/g19screen-applets",
+    "crates/g19screen-claude",
     "crates/g19screen-config",
     "crates/g19screen-plugin",
     "crates/g19screen-settings",
@@ -50,7 +52,7 @@ default-members = [
 ]
 
 [workspace.package]
-version = "0.6.0"
+version = "0.6.1"
 edition = "2021"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/vulture20/G19Screen"

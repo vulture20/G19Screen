@@ -12,9 +12,6 @@
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
-// Plattformunabhängig, damit die Auswertung auch unter Linux getestet wird.
-#[cfg_attr(not(windows), allow(dead_code))]
-mod claude;
 #[cfg(windows)]
 mod input;
 #[cfg(windows)]
@@ -52,7 +49,9 @@ mod win {
         },
     };
 
-    use crate::{claude, input, logging::log, plugin_host::PluginHost};
+    use g19screen_claude as claude;
+
+    use crate::{input, logging::log, plugin_host::PluginHost};
 
     /// Nachricht an den Plugin-Thread.
     enum PluginMsg {
@@ -191,7 +190,19 @@ mod win {
         let mut was_active = false;
         let mut next = Instant::now();
         let mut last_error: Option<String> = None;
+        // Anmeldung in den Einstellungen: dann sofort neu abfragen
+        let token_stamp = || {
+            claude::token_file()
+                .and_then(|p| std::fs::metadata(p).ok())
+                .and_then(|m| m.modified().ok())
+        };
+        let mut tokens = token_stamp();
         loop {
+            let stamp = token_stamp();
+            if stamp != tokens {
+                tokens = stamp;
+                next = Instant::now();
+            }
             if !loaded || file.changed() {
                 if let Ok(c) = file.load() {
                     cfg = c;
@@ -235,6 +246,8 @@ mod win {
                 if let Err(e) = usage.write() {
                     log!("{e:#}");
                 }
+                // eine Erneuerung der Tokens löst keine zweite Abfrage aus
+                tokens = token_stamp();
             }
             std::thread::sleep(Duration::from_secs(5));
         }

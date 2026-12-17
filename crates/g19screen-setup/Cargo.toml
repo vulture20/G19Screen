@@ -14,3 +14,6 @@ g19screen-update = { path = "../g19screen-update" }
 
 [target.'cfg(windows)'.dependencies]
 windows.workspace = true
+
+[build-dependencies]
+winresource = "0.1"

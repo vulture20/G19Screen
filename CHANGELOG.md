@@ -7,6 +7,37 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [0.6.1] - 2026-12-17
+
+### Geändert
+
+- Claude-Nutzung: eigene Anmeldung bei Claude in den Einstellungen des
+  Applets („Bei Claude anmelden“, Code aus dem Browser einfügen,
+  „Abmelden“). Funktioniert ohne Claude Code, also auch mit der
+  Claude-Desktop-App. Die Tokens liegen nur im Benutzerprofil
+  (`%LOCALAPPDATA%\G19Screen\claude-anmeldung.json`) und werden vom
+  Tasten-Helfer selbst erneuert. Die Anmeldung von Claude Code dient nur noch
+  als Ersatz ([#19](https://github.com/vulture20/G19Screen/issues/19)).
+
+### Behoben
+
+- Das Einstellungsfenster zeigt in der Taskleiste das G19Screen-Symbol.
+  Einstellungen, Setup und Tasten-Helfer tragen das Symbol jetzt in der EXE.
+- Das Einstellungsfenster öffnet sich über die Menü-Taste der G19 im
+  Vordergrund statt hinter dem aktiven Fenster. Das gilt auch für Programme,
+  die eine G-Taste startet.
+- Startmenü: „G19Screen-Einstellungen“ und „Nach Updates suchen“ haben das
+  richtige Symbol.
+- Einstellungen: Einfügen aus der Zwischenablage funktioniert wieder in allen
+  Feldern, und die Links unter „Info“ öffnen sich. Hinweise zu Textfeldern
+  stehen sichtbar unter dem Feld, verdeckte Felder lassen sich mit „Zeigen“
+  aufdecken. „Termine“ nimmt mehrere Kalender-Adressen durch Semikolon
+  getrennt ([#22](https://github.com/vulture20/G19Screen/issues/22)).
+- Einstellungen: Die Seiten „Applets“, „Anzeige“, „Updates“ und „Info“ sowie
+  der Dialog mit den Einstellungen eines Applets bekommen einen Scrollbalken,
+  wenn der Inhalt nicht ins Fenster passt
+  ([#23](https://github.com/vulture20/G19Screen/issues/23)).
+
 ## [0.6.0] - 2026-12-17
 
 ### Hinzugefügt
@@ -184,7 +215,8 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 - `THIRD_PARTY_NOTICES.md`, Abschnitt „Credits und Fremdprojekte“ in der
   README sowie SPDX- und Herkunftshinweise in allen Quelldateien.
 
-[Unveröffentlicht]: https://github.com/vulture20/G19Screen/compare/v0.6.0...HEAD
+[Unveröffentlicht]: https://github.com/vulture20/G19Screen/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/vulture20/G19Screen/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/vulture20/G19Screen/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/vulture20/G19Screen/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/vulture20/G19Screen/compare/v0.3.0...v0.4.0
