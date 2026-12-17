@@ -1,0 +1,16 @@
+[package]
+name = "g19ctl"
+description = "Kommandozeilen-Testwerkzeug für das LCD und die Tasten der Logitech G19"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+g19-protocol = { path = "../g19-protocol" }
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+futures-lite = "2"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "gif"] }
+nusb = "0.2"
