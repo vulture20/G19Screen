@@ -278,11 +278,15 @@ verweigert Veröffentlichungen.
 2. Im `CHANGELOG.md` den Abschnitt `[Unveröffentlicht]` in
    `## [x.y.z] - JJJJ-MM-TT` umbenennen und einen neuen leeren
    `[Unveröffentlicht]`-Abschnitt anlegen.
-3. Änderungen nach `main` bringen, dann ein Tag setzen und hochladen,
+3. Änderungen nach `main` bringen. Dann unter
+   [Actions → CI](https://github.com/vulture20/G19Screen/actions/workflows/ci.yml)
+   auf **Run workflow** klicken, Branch `main` lassen, den Haken bei
+   **veroeffentlichen** setzen und starten. Alternativ ein Tag hochladen,
    z. B. `git tag v0.2.0` und `git push origin v0.2.0`.
-4. Die CI baut alles, prüft, dass Tag, Version und CHANGELOG zusammenpassen,
-   und legt die Veröffentlichung mit Installer, ZIP-Paket und den Notizen aus
-   dem CHANGELOG an.
+4. Die CI baut alles, prüft, dass Version und CHANGELOG zusammenpassen und die
+   Version noch nicht veröffentlicht ist, legt das Tag an und erstellt die
+   Veröffentlichung mit Installer, ZIP-Paket und den Notizen aus dem
+   CHANGELOG.
 
 ## Technischer Hintergrund
 
