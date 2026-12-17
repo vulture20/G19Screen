@@ -13,6 +13,9 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
   Fortschritt der laufenden Wiedergabe aus allen Programmen, die Windows ihre
   Wiedergabe melden. OK pausiert, Links/Rechts springt zum vorigen/nächsten
   Titel, Hoch/Runter wechselt zwischen mehreren Programmen.
+- Plugin „Netzwerk“ (mitgeliefert): Empfangen und Senden mit Verlauf der
+  letzten Minute, Ping (ICMP, ohne Administratorrechte), lokale und auf
+  Wunsch öffentliche IP-Adresse. Adapter, Einheit und Ping-Ziel einstellbar.
 
 ## [0.4.0] - 2026-12-17
 

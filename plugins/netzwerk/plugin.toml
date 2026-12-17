@@ -1,0 +1,35 @@
+# G19Screen-Plugin „Netzwerk“ (mitgeliefert)
+id = "netzwerk"
+name = "Netzwerk"
+beschreibung = "Empfangen und Senden mit Verlauf der letzten Minute, Ping und IP-Adressen"
+befehl = "netzwerk.exe"
+
+[[einstellung]]
+schluessel = "adapter"
+bezeichnung = "Netzwerkadapter"
+hilfe = "Name wie in Windows, z. B. Ethernet oder WLAN. Leer: der Adapter mit dem meisten Verkehr."
+typ = "text"
+standard = ""
+platzhalter = "automatisch"
+
+[[einstellung]]
+schluessel = "einheit"
+bezeichnung = "Durchsatz in"
+typ = "auswahl"
+standard = "bit"
+optionen = [["bit", "Bit pro Sekunde (MBit/s)"], ["byte", "Byte pro Sekunde (MB/s)"]]
+
+[[einstellung]]
+schluessel = "ping_ziel"
+bezeichnung = "Ping an"
+hilfe = "Rechnername oder IP-Adresse. Leer: kein Ping."
+typ = "text"
+standard = "1.1.1.1"
+platzhalter = "z. B. 1.1.1.1 oder fritz.box"
+
+[[einstellung]]
+schluessel = "oeffentliche_ip"
+bezeichnung = "Öffentliche IP anzeigen"
+hilfe = "Fragt alle 10 Minuten api.ipify.org nach der Adresse, unter der dein Anschluss im Internet erscheint."
+typ = "schalter"
+standard = false

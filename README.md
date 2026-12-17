@@ -195,6 +195,7 @@ Mitgelieferte Plugins:
 | Name | Zeigt | Einstellungen |
 |---|---|---|
 | Jetzt läuft | Titel, Interpret, Album und Cover der laufenden Wiedergabe mit Fortschritt; funktioniert mit allen Programmen, die Windows ihre Wiedergabe melden (Spotify, Browser, Medienwiedergabe, VLC …). **OK** pausiert, **Links/Rechts** springt zum vorigen/nächsten Titel, **Hoch/Runter** wechselt bei mehreren Programmen | Cover ein/aus, Steuerung mit den Tasten ein/aus |
+| Netzwerk | Empfangen und Senden mit Verlauf der letzten Minute, Ping mit Laufzeit, lokale und auf Wunsch öffentliche IP-Adresse; **OK** wechselt den Verlauf zwischen Empfangen und Senden | Adapter (leer: der mit dem meisten Verkehr), Bit/s oder Byte/s, Ping-Ziel, öffentliche IP ein/aus (fragt dann alle 10 Minuten api.ipify.org) |
 | Wetter | aktuelles Wetter mit Symbol, Temperatur, gefühlter Temperatur, Wind und Luftfeuchte, dazu die nächsten Stunden; **OK** wechselt zur Vorhersage der nächsten Tage. Daten von [Open-Meteo](https://open-meteo.com/), ohne Anmeldung | Ort, Grad Celsius oder Fahrenheit, Abrufabstand (Standard 15 Minuten) |
 
 Eigene Plugins legst du in `%LOCALAPPDATA%\G19Screen\plugins` ab; der Knopf
@@ -205,6 +206,7 @@ installiere nur Plugins, denen du vertraust.
 
 <p align="center">
   <img src="assets/applet-jetzt-laeuft.png" alt="Plugin Jetzt läuft" width="320">
+  <img src="assets/applet-netzwerk.png" alt="Plugin Netzwerk" width="320">
   <img src="assets/applet-wetter.png" alt="Plugin Wetter" width="320">
 </p>
 
@@ -386,6 +388,7 @@ crates/
   wdf-umdf/           Sichere Hüllen um diese Bindings (aus virtual-display-rs)
 plugins/
   jetzt-laeuft/       Plugin Jetzt läuft (Windows-Medientasten-Schnittstelle)
+  netzwerk/           Plugin Netzwerk (Durchsatz, Ping, IP)
   wetter/             Plugin Wetter (Open-Meteo)
 docs/
   plugins.md          Anleitung für eigene Plugins
