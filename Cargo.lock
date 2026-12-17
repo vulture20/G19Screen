@@ -1065,6 +1065,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "g19-plugin-timer"
+version = "0.5.0"
+dependencies = [
+ "g19screen-plugin",
+ "serde_json",
+]
+
+[[package]]
 name = "g19-plugin-wetter"
 version = "0.5.0"
 dependencies = [

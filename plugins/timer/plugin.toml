@@ -1,0 +1,73 @@
+# G19Screen-Plugin „Timer“ (mitgeliefert)
+id = "timer"
+name = "Timer"
+beschreibung = "Countdown, Stoppuhr und Pomodoro; am Ende blinkt die Tastenbeleuchtung"
+befehl = "timer.exe"
+
+[[einstellung]]
+schluessel = "countdown"
+bezeichnung = "Countdown-Vorgabe"
+hilfe = "Startwert des Countdowns; mit Hoch und Runter am Display änderbar."
+typ = "zahl"
+min = 1
+max = 600
+standard = 5
+einheit = "min"
+
+[[einstellung]]
+schluessel = "arbeit"
+bezeichnung = "Pomodoro: Arbeitszeit"
+typ = "zahl"
+min = 5
+max = 120
+standard = 25
+einheit = "min"
+
+[[einstellung]]
+schluessel = "pause"
+bezeichnung = "Pomodoro: kurze Pause"
+typ = "zahl"
+min = 1
+max = 60
+standard = 5
+einheit = "min"
+
+[[einstellung]]
+schluessel = "lange_pause"
+bezeichnung = "Pomodoro: lange Pause"
+hilfe = "Nach jeder vierten Arbeitsphase."
+typ = "zahl"
+min = 1
+max = 60
+standard = 15
+einheit = "min"
+
+[[einstellung]]
+schluessel = "automatisch"
+bezeichnung = "Pomodoro: nächste Phase automatisch starten"
+typ = "schalter"
+standard = false
+
+[[einstellung]]
+schluessel = "alarm_farbe"
+bezeichnung = "Alarmfarbe"
+typ = "auswahl"
+standard = "#ff0000"
+optionen = [["#ff0000", "Rot"], ["#ff8000", "Orange"], ["#ffff00", "Gelb"], ["#00ff00", "Grün"], ["#0080ff", "Blau"], ["#ffffff", "Weiß"]]
+
+[[einstellung]]
+schluessel = "alarm_dauer"
+bezeichnung = "Alarm blinkt"
+hilfe = "So lange blinkt die Tastenbeleuchtung, wenn niemand OK drückt."
+typ = "zahl"
+min = 5
+max = 300
+standard = 30
+einheit = "s"
+
+[[einstellung]]
+schluessel = "nach_vorn"
+bezeichnung = "Bei Alarm das Applet zeigen"
+hilfe = "Wechselt bei Ablauf auf dieses Applet, auch vom Desktop aus."
+typ = "schalter"
+standard = true

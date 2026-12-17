@@ -7,6 +7,15 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Plugin-Schnittstelle: Plugins können die Tastenbeleuchtung vorübergehend
+  färben (`beleuchtung`, gilt 5 Sekunden ab dem Senden) und ihr Applet nach
+  vorn holen (`zeigen`), auch vom Desktop aus.
+- Plugin „Timer“ (mitgeliefert): Countdown, Stoppuhr mit Zwischenzeiten und
+  Pomodoro. Bei Ablauf blinkt die Tastenbeleuchtung in der eingestellten
+  Farbe und das Applet kommt nach vorn; jede Taste beendet den Alarm.
+
 ## [0.5.0] - 2026-12-17
 
 ### Hinzugefügt
