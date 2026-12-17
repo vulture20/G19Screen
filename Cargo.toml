@@ -20,6 +20,7 @@ members = [
     "plugins/home-assistant",
     "plugins/jetzt-laeuft",
     "plugins/netzwerk",
+    "plugins/spritpreise",
     "plugins/termine",
     "plugins/timer",
     "plugins/wetter",
@@ -42,13 +43,14 @@ default-members = [
     "plugins/home-assistant",
     "plugins/jetzt-laeuft",
     "plugins/netzwerk",
+    "plugins/spritpreise",
     "plugins/termine",
     "plugins/timer",
     "plugins/wetter",
 ]
 
 [workspace.package]
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/vulture20/G19Screen"
