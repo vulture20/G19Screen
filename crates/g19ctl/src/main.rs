@@ -55,7 +55,11 @@ enum Command {
     /// Setzt die Farbe der Tastenbeleuchtung (Werte 0–255)
     Backlight { r: u8, g: u8, b: u8 },
     /// Zeigt gedrückte G-, M- und L-Tasten an, bis Strg+C gedrückt wird
-    Keys,
+    Keys {
+        /// Zusätzlich die rohen USB-Reports als Hex-Bytes ausgeben (zur Fehlersuche)
+        #[arg(long)]
+        raw: bool,
+    },
 }
 
 fn main() {
@@ -80,10 +84,16 @@ fn run(cli: Cli) -> Result<()> {
         Command::Backlight { r, g, b } => {
             G19::open(true)?.control(&control::key_backlight(r, g, b))
         }
-        Command::Keys => {
+        Command::Keys { raw } => {
             let g19 = G19::open(true)?;
             println!("Drücke Tasten an der G19. Beenden mit Strg+C.");
-            g19.watch_keys(|keys| {
+            let on_report = |ep: u8, data: &[u8]| {
+                if raw {
+                    let hex: Vec<String> = data.iter().map(|b| format!("{b:02x}")).collect();
+                    println!("  [Endpunkt {ep:#04x}] {}", hex.join(" "));
+                }
+            };
+            g19.watch_keys(on_report, |keys| {
                 if keys.is_empty() {
                     println!("(keine Taste)");
                 } else {
