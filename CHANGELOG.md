@@ -9,6 +9,23 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Hinzugefügt
 
+- Installer (Inno Setup): trägt das Signaturzertifikat ein, richtet WinUSB für
+  die G19 ein, installiert den Anzeigetreiber und startet den Dienst. Bei einem
+  Update wird der alte Dienst vorher angehalten. Die Deinstallation räumt
+  Dienst, Gerät, Treiberpakete und Zertifikat wieder ab.
+- `g19screen-service` läuft als Windows-Dienst „G19Screen“ (Autostart) und
+  protokolliert nach `%ProgramData%\G19Screen\service.log`. Neue Befehle
+  `install-service` und `uninstall-service`.
+- `G19WinUSB.inf`: eigener, signierter WinUSB-Treiber für Display- und
+  Tasten-Interface der G19. Zadig ist nicht mehr nötig.
+- `g19screen-setup update`: sucht bei GitHub nach einer neuen Version, lädt den
+  Installer, prüft die SHA-256-Summe und startet ihn. Im Startmenü als „Nach
+  Updates suchen“.
+- `New-SigningCert.ps1` erzeugt das dauerhafte, selbst signierte
+  Signaturzertifikat. Die CI signiert damit, sobald es als Secret hinterlegt
+  ist.
+- Ein Tag `v*` baut Installer und ZIP-Paket und legt automatisch eine
+  GitHub-Veröffentlichung mit den Notizen aus diesem CHANGELOG an.
 - IddCx-Treiber `G19ScreenDriver` (UMDF): meldet einen Monitor „G19 LCD“ mit
   320×240 Pixeln (Rückfallebene 640×480) an und übergibt höchstens 30 Bilder
   pro Sekunde über Shared Memory.

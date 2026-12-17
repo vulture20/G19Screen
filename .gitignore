@@ -1,2 +1,6 @@
 /target
 *.pdb
+/package/
+/dist/
+*.pfx
+*.pfx.txt

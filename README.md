@@ -8,17 +8,18 @@ Bildschirm erscheint. Später lassen sich darauf Applets anzeigen, z. B.
 CPU-/GPU-Last und -Temperatur oder der Druckfortschritt von OctoPrint, und die
 G-, M- und L-Tasten können frei belegt werden.
 
-> ⚠️ **Projektstatus: frühe Entwicklung.** Der Treiber ist testsigniert und
-> wird noch von Hand installiert. Einen Installer gibt es mit Schritt 3.
+> ⚠️ **Projektstatus: frühe Entwicklung.** Das Display funktioniert als
+> Monitor, Tastenbelegung und Applets folgen mit Schritt 4.
 
 ## Inhalt
 
 - [Funktionen und Fahrplan](#funktionen-und-fahrplan)
 - [Voraussetzungen](#voraussetzungen)
 - [Installation](#installation)
-- [Das Display als Monitor einrichten](#das-display-als-monitor-einrichten-testversion)
+- [Fehlersuche](#fehlersuche)
 - [Benutzung von g19ctl](#benutzung-von-g19ctl)
 - [Aus dem Quellcode bauen](#aus-dem-quellcode-bauen)
+- [Neue Version veröffentlichen](#neue-version-veröffentlichen)
 - [Projektaufbau](#projektaufbau)
 - [Technischer Hintergrund](#technischer-hintergrund)
 - [Lizenz und Danksagung](#lizenz-und-danksagung)
@@ -29,111 +30,92 @@ G-, M- und L-Tasten können frei belegt werden.
 |---|---|---|
 | 1 | Fundament: Protokoll-Bibliothek, Testwerkzeug `g19ctl` (Bilder senden, Tasten lesen, Helligkeit, Beleuchtung), automatischer Build | ✅ fertig |
 | 2 | IddCx-Treiber (UMDF): Das Display erscheint als Monitor in Windows, Hintergrunddienst überträgt das Bild | ✅ fertig (auf echter G19 getestet, ca. 20 Bilder/s) |
-| 3 | Installer mit selbst signiertem Zertifikat, Update-Funktion, automatische GitHub-Releases | ⏳ geplant |
+| 3 | Windows-Dienst, Installer mit selbst signiertem Zertifikat und WinUSB-Treiber, Update-Funktion, automatische GitHub-Releases | ✅ fertig |
 | 4 | Tastenbelegung, Umschalten Desktop/Applets, Plugin-Schnittstelle, erste Applets | ⏳ geplant |
 
 ## Voraussetzungen
 
 - Logitech G19 oder G19s (USB-ID `046D:C229` für den Display-Teil)
 - Windows 10 oder 11, 64 Bit
-- Für das Testwerkzeug: der WinUSB-Treiber für die Display-Interfaces (siehe unten)
 
 ## Installation
 
-Einen Installer gibt es noch nicht (kommt mit Schritt 3). Bis dahin:
+### 1. Installer herunterladen
 
-### 1. g19ctl herunterladen
+Unter [Releases](https://github.com/vulture20/G19Screen/releases) die neueste
+`G19Screen-Setup-<Version>.exe` herunterladen.
 
-Unter [Actions](https://github.com/vulture20/G19Screen/actions) den neuesten
-erfolgreichen Lauf von **CI** öffnen und unten das Artefakt
-`g19ctl-windows-x64` herunterladen und entpacken.
+> Solange es noch keine Veröffentlichung gibt, liegt der Installer jedes
+> CI-Laufs unter [Actions](https://github.com/vulture20/G19Screen/actions) im
+> Artefakt `g19screen-installer`. Diese Testbuilds sind mit einem
+> wechselnden Testzertifikat signiert.
 
-### 2. WinUSB einrichten
-
-Windows bindet an die Display-Interfaces der G19 entweder keinen Treiber
-oder die Logitech-Software. Damit `g19ctl` direkt mit dem Display sprechen
-kann, braucht es den Microsoft-Treiber **WinUSB**. Am einfachsten geht das mit
-[Zadig](https://zadig.akeo.ie/):
+### 2. Installer ausführen
 
 1. Logitech Gaming Software bzw. G HUB beenden.
-2. Zadig starten, im Menü **Options → List All Devices** anhaken.
-3. In der Liste den Eintrag der G19 mit **USB ID `046D C229`** und
-   **Interface 0** wählen, rechts **WinUSB** einstellen und
-   **Replace Driver** (bzw. **Install Driver**) klicken.
-4. Dasselbe für **Interface 1** wiederholen (nötig für Tasten und
-   Tastenbeleuchtung).
+2. Den Installer starten und die Administratorrechte bestätigen. Weil
+   G19Screen kein gekauftes Zertifikat hat, zeigt Windows SmartScreen eventuell
+   „Der Computer wurde durch Windows geschützt“. Dann auf **Weitere
+   Informationen → Trotzdem ausführen** klicken.
+3. Den Schritten folgen. Die Option **WinUSB-Treiber für die G19 einrichten**
+   angehakt lassen, außer WinUSB ist schon (z. B. mit Zadig) eingerichtet.
 
-Die normale Tastatur (USB-ID `046D C228`) bleibt unverändert und funktioniert
-weiter.
+Der Installer erledigt dann alles Weitere:
 
-**Rückgängig machen:** Im Geräte-Manager das Gerät unter
-„Universal Serial Bus devices“ öffnen, **Gerät deinstallieren** wählen und
-„Treiber löschen“ anhaken. Danach die Tastatur neu einstecken.
-
-> Hinweis: Solange WinUSB eingetragen ist, kann die Logitech-Software das
-> Display und die G-Tasten nicht mehr nutzen.
-
-## Das Display als Monitor einrichten (Testversion)
-
-Voraussetzung: WinUSB ist eingerichtet und `g19ctl test` funktioniert (siehe oben).
-
-### 1. Treiberpaket herunterladen
-
-Unter [Actions](https://github.com/vulture20/G19Screen/actions) den neuesten
-erfolgreichen Lauf von **CI** öffnen und das Artefakt
-`g19screen-driver-windows-x64` herunterladen und entpacken. Es enthält:
-
-| Datei | Zweck |
-|---|---|
-| `G19ScreenDriver.dll`, `.inf`, `.cat` | der Treiber |
-| `G19ScreenTest.cer` | Testzertifikat, mit dem der Treiber signiert ist |
-| `g19screen-setup.exe` | legt das Anzeigegerät an bzw. entfernt es |
-| `g19screen-service.exe` | überträgt das Bild auf die G19 |
-| `g19ctl.exe` | Testwerkzeug |
-
-### 2. Zertifikat als vertrauenswürdig eintragen
-
-Der Treiber ist mit einem selbst erstellten Zertifikat signiert. Damit Windows
-ihn lädt, muss das Zertifikat einmalig eingetragen werden. In einer
-**Eingabeaufforderung als Administrator** im entpackten Ordner:
-
-```bat
-certutil -addstore Root G19ScreenTest.cer
-certutil -addstore TrustedPublisher G19ScreenTest.cer
-```
-
-> Hinweis: Bis zum Installer (Schritt 3) erzeugt jeder Build ein neues
-> Testzertifikat. Nach einem Update also auch das neue Zertifikat eintragen.
-
-### 3. Treiber installieren
-
-Ebenfalls als Administrator:
-
-```bat
-.\g19screen-setup install
-```
-
-(In PowerShell ist das `.\` vor dem Programmnamen nötig, in der klassischen
-Eingabeaufforderung schadet es nicht.)
+- Er trägt das G19Screen-Zertifikat unter *Vertrauenswürdige
+  Stammzertifizierungsstellen* und *Vertrauenswürdige Herausgeber* des
+  Computers ein, damit Windows die selbst signierten Treiber lädt.
+- Er richtet WinUSB für das Display- und das Tasten-Interface der G19 ein
+  (USB-ID `046D:C229`). Die normale Tastatur (`046D:C228`) bleibt unberührt.
+- Er legt das virtuelle Anzeigegerät an und installiert den Anzeigetreiber.
+- Er trägt den Dienst **G19Screen** ein, der beim Hochfahren automatisch
+  startet und das Bild zur G19 überträgt.
 
 In den Windows-Anzeigeeinstellungen erscheint danach ein weiterer Bildschirm
-„G19 LCD“ mit 320×240 Pixeln.
+„G19 LCD“ mit 320×240 Pixeln. Dort lässt er sich wie jeder andere Monitor
+anordnen.
 
-### 4. Bild übertragen
+> Hinweis: Solange WinUSB eingetragen ist, kann die Logitech-Software das
+> Display und die G-Tasten nicht nutzen.
 
-`g19screen-service.exe` starten (normales Konsolenfenster genügt) und offen
-lassen. Er wartet auf Treiber und Tastatur und überträgt dann alles, was auf
-dem neuen Bildschirm zu sehen ist. Mit `--fps 15` lässt sich die Bildrate
-begrenzen. Mit Schritt 3 wird daraus ein Windows-Dienst.
+### Updates
 
-### Entfernen
+Im Startmenü unter **G19Screen → Nach Updates suchen** prüft G19Screen, ob es
+eine neuere Version gibt, lädt den Installer herunter, prüft seine Prüfsumme
+und startet ihn. Dasselbe geht in der Eingabeaufforderung:
 
 ```bat
-.\g19screen-setup uninstall
+"%ProgramFiles%\G19Screen\g19screen-setup.exe" update          :: suchen und installieren
+"%ProgramFiles%\G19Screen\g19screen-setup.exe" update --check  :: nur nachsehen
 ```
 
-### Fehlersuche Treiber
+Ein Update stoppt den Dienst, ersetzt die Dateien und aktualisiert die
+Treiber. Einstellungen und das Gerät bleiben erhalten.
 
+### Deinstallation
+
+Über **Einstellungen → Apps → G19Screen → Deinstallieren** (oder im Startmenü
+**G19Screen deinstallieren**). Dabei werden Dienst, Anzeigegerät,
+Treiberpakete und das Zertifikat wieder entfernt. Danach die G19 einmal neu
+einstecken, damit Windows wieder seinen Standardtreiber verwendet.
+
+### Wo liegt was?
+
+| Ort | Inhalt |
+|---|---|
+| `C:\Program Files\G19Screen\` | Programme, Treiberpaket, Zertifikat, `install.log` |
+| `C:\ProgramData\G19Screen\service.log` | Protokoll des Dienstes (im Startmenü: *Dienst-Protokoll*) |
+| `C:\ProgramData\G19Screen\uninstall.log` | Protokoll der Deinstallation |
+
+## Fehlersuche
+
+- **Kein Bild auf der G19:** Unter `services.msc` nachsehen, ob der Dienst
+  *G19Screen* läuft, und `service.log` lesen. Steht dort, dass die G19 nicht
+  geöffnet werden kann, fehlt meist WinUSB (siehe unten) oder die
+  Logitech-Software belegt das Display.
+- **Kein Monitor „G19 LCD“:** Im Geräte-Manager unter *Grafikkarten* nach
+  „G19Screen Display“ sehen. Ein gelbes Warnzeichen mit Code 52 heißt, dass
+  das Zertifikat nicht eingetragen ist. Den Installer dann erneut ausführen.
 - Der Treiber schreibt Meldungen mit dem Präfix `[G19Screen]`. Sie lassen sich
   mit [DebugView](https://learn.microsoft.com/sysinternals/downloads/debugview)
   (als Administrator, Menü *Capture → Capture Global Win32*) mitlesen.
@@ -141,12 +123,55 @@ begrenzen. Mit Schritt 3 wird daraus ein Windows-Dienst.
   skaliert der Dienst das Bild automatisch auf 320×240 herunter.
 - Die G19 schafft per USB etwa 20 Bilder pro Sekunde; bei ruhigem Bild
   sendet der Dienst entsprechend weniger.
-- Im Geräte-Manager steht das Gerät unter *Grafikkarten* als
-  „G19Screen Display“.
+- Zum Testen lässt sich der Dienst anhalten und das Programm im
+  Konsolenfenster starten, dann zeigt es laufend die Bildrate:
+
+  ```bat
+  sc stop G19Screen
+  "%ProgramFiles%\G19Screen\g19screen-service.exe" --fps 15
+  sc start G19Screen
+  ```
+
+### WinUSB von Hand einrichten (Zadig)
+
+Nur nötig, wenn die Installer-Option nicht genutzt wurde oder nicht greift.
+
+1. Logitech Gaming Software bzw. G HUB beenden.
+2. [Zadig](https://zadig.akeo.ie/) starten, im Menü **Options → List All
+   Devices** anhaken.
+3. In der Liste den Eintrag der G19 mit **USB ID `046D C229`** und
+   **Interface 0** wählen, rechts **WinUSB** einstellen und
+   **Replace Driver** (bzw. **Install Driver**) klicken.
+4. Dasselbe für **Interface 1** wiederholen (nötig für Tasten und
+   Tastenbeleuchtung).
+
+**Rückgängig machen:** Im Geräte-Manager das Gerät unter
+„Universal Serial Bus devices“ öffnen, **Gerät deinstallieren** wählen und
+„Treiber löschen“ anhaken. Danach die Tastatur neu einstecken.
+
+### Manuelle Installation ohne Installer
+
+Jede Veröffentlichung enthält auch `G19Screen-<Version>-Paket.zip` mit
+denselben Dateien. In einer **Eingabeaufforderung als Administrator** im
+entpackten Ordner:
+
+```bat
+certutil -addstore Root G19Screen.cer
+certutil -addstore TrustedPublisher G19Screen.cer
+pnputil /add-driver winusb\G19WinUSB.inf /install
+g19screen-setup install driver\G19ScreenDriver.inf
+g19screen-service install-service
+```
+
+Entfernen mit `g19screen-service uninstall-service` und
+`g19screen-setup uninstall`.
 
 ## Benutzung von g19ctl
 
-`g19ctl` wird in der Eingabeaufforderung oder PowerShell gestartet:
+`g19ctl` liegt im Installationsordner und wird in der Eingabeaufforderung
+oder PowerShell gestartet. Weil der Dienst die G19 belegt, vorher
+`sc stop G19Screen` ausführen (als Administrator) und danach
+`sc start G19Screen`.
 
 | Befehl | Wirkung |
 |---|---|
@@ -165,8 +190,9 @@ Daran sieht man sofort, ob das Bild gespiegelt oder verschoben ist.
 ### Fehlersuche
 
 - **„Keine G19 gefunden“**: Tastatur angeschlossen? Mit `g19ctl info` prüfen.
-- **„konnte nicht geöffnet/belegt werden“**: WinUSB ist für das Interface
-  nicht eingetragen oder die Logitech-Software belegt es noch.
+- **„konnte nicht geöffnet/belegt werden“**: Der Dienst G19Screen läuft noch,
+  WinUSB ist für das Interface nicht eingetragen, oder die Logitech-Software
+  belegt es.
 
 ## Aus dem Quellcode bauen
 
@@ -184,8 +210,9 @@ Daran sieht man sofort, ob das Bild gespiegelt oder verschoben ist.
 
 Den Treiber selbst baut `cargo build -p g19screen-driver --release`. Dafür
 werden zusätzlich das [Windows Driver Kit](https://learn.microsoft.com/windows-hardware/drivers/download-the-wdk)
-und [LLVM](https://releases.llvm.org/) (für bindgen) benötigt. Signiert wird
-das Paket in der CI, siehe `.github/workflows/ci.yml`.
+und [LLVM](https://releases.llvm.org/) (für bindgen) benötigt. Paket und
+Installer baut `packaging\build-package.ps1` (braucht zusätzlich
+[Inno Setup 6](https://jrsoftware.org/isinfo.php)), so wie die CI.
 
 Tests laufen ohne angeschlossene Tastatur: `cargo test`.
 
@@ -199,10 +226,16 @@ crates/
   g19screen-driver/   IddCx-Treiber (UMDF): meldet den 320×240-Monitor an
   g19screen-ipc/      Bildübergabe Treiber → Dienst über Shared Memory
   g19screen-service/  Hintergrunddienst: Bild vom Treiber holen und an die G19 senden
-  g19screen-setup/    Legt das virtuelle Anzeigegerät an und installiert den Treiber
+  g19screen-setup/    Legt das Anzeigegerät an, installiert den Treiber, sucht Updates
   wdf-umdf-sys/       Rust-Bindings für UMDF und IddCx (aus virtual-display-rs)
   wdf-umdf/           Sichere Hüllen um diese Bindings (aus virtual-display-rs)
-.github/workflows/ci.yml   Build, Tests und testsigniertes Treiberpaket unter Windows
+packaging/
+  G19Screen.iss       Inno-Setup-Skript des Installers
+  G19WinUSB.inf       WinUSB für die G19 (ersetzt Zadig)
+  build-package.ps1   Baut, signiert und verpackt alles (CI)
+  cleanup.ps1         Aufräumen bei der Deinstallation
+  New-SigningCert.ps1 Erzeugt einmalig das Signaturzertifikat
+.github/workflows/ci.yml   Build, Tests, Installer und Veröffentlichungen
 ```
 
 So fließt ein Bild:
@@ -214,6 +247,42 @@ Windows-Desktop → G19ScreenDriver.dll (IddCx) → Shared Memory „Global\G19S
 
 `g19-protocol` enthält bewusst keinen USB-Code. So lässt sich die Logik ohne
 Hardware testen und später unverändert im Treiber verwenden.
+
+## Neue Version veröffentlichen
+
+Für Maintainer. Jede Version wird von GitHub Actions gebaut, signiert und als
+Release veröffentlicht.
+
+**Einmalig: Signaturzertifikat einrichten.** Alle Veröffentlichungen werden
+mit demselben selbst signierten Zertifikat signiert, damit Updates ohne neues
+Zertifikat auskommen.
+
+1. Unter Windows im Ordner `packaging` ausführen:
+   `powershell -ExecutionPolicy Bypass -File .\New-SigningCert.ps1`
+   und ein Passwort mit mindestens 12 Zeichen vergeben.
+2. Im Repository unter **Settings → Secrets and variables → Actions → New
+   repository secret** zwei Secrets anlegen:
+   - `SIGNING_CERT_PFX_BASE64`: Inhalt der Datei `G19Screen-Signing.pfx.txt`
+   - `SIGNING_CERT_PASSWORD`: das Passwort
+3. `G19Screen-Signing.pfx.txt` löschen. `G19Screen-Signing.pfx` und das
+   Passwort sicher aufbewahren (z. B. im Passwortmanager). Geht beides
+   verloren, braucht es ein neues Zertifikat, und alle Nutzer müssen einmal
+   den neuen Installer von Hand ausführen.
+
+Ohne diese Secrets signiert die CI mit einem kurzlebigen Testzertifikat und
+verweigert Veröffentlichungen.
+
+**Für jede Version:**
+
+1. Version in `Cargo.toml` (`[workspace.package] version`) erhöhen.
+2. Im `CHANGELOG.md` den Abschnitt `[Unveröffentlicht]` in
+   `## [x.y.z] - JJJJ-MM-TT` umbenennen und einen neuen leeren
+   `[Unveröffentlicht]`-Abschnitt anlegen.
+3. Änderungen nach `main` bringen, dann ein Tag setzen und hochladen,
+   z. B. `git tag v0.2.0` und `git push origin v0.2.0`.
+4. Die CI baut alles, prüft, dass Tag, Version und CHANGELOG zusammenpassen,
+   und legt die Veröffentlichung mit Installer, ZIP-Paket und den Notizen aus
+   dem CHANGELOG an.
 
 ## Technischer Hintergrund
 
