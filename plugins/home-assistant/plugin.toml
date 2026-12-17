@@ -1,0 +1,46 @@
+# G19Screen-Plugin „Home Assistant“ (mitgeliefert)
+id = "home-assistant"
+name = "Home Assistant"
+beschreibung = "Zustände von Lampen, Schaltern und Sensoren aus Home Assistant; OK schaltet die gewählte Entität"
+befehl = "home-assistant.exe"
+
+[[einstellung]]
+schluessel = "adresse"
+bezeichnung = "Adresse"
+hilfe = "Adresse von Home Assistant mit http:// oder https://, z. B. http://homeassistant.local:8123"
+typ = "text"
+standard = ""
+platzhalter = "http://homeassistant.local:8123"
+
+[[einstellung]]
+schluessel = "token"
+bezeichnung = "Zugriffstoken"
+hilfe = "Langlebiges Zugriffstoken: in Home Assistant unten links auf deinen Namen, Reiter Sicherheit, ganz unten „Token erstellen“."
+typ = "text"
+standard = ""
+geheim = true
+
+[[einstellung]]
+schluessel = "entitaeten"
+bezeichnung = "Entitäten"
+hilfe = "Entitäts-IDs durch Leerzeichen getrennt, z. B. light.wohnzimmer switch.kaffeemaschine sensor.aussentemperatur"
+typ = "text"
+standard = ""
+platzhalter = "light.wohnzimmer sensor.aussentemperatur"
+
+[[einstellung]]
+schluessel = "intervall"
+bezeichnung = "Abfragen alle"
+hilfe = "Abgefragt wird nur, solange das Applet zu sehen ist."
+typ = "zahl"
+min = 2
+max = 300
+standard = 10
+einheit = "s"
+
+[[einstellung]]
+schluessel = "zertifikat_ignorieren"
+bezeichnung = "Zertifikat nicht prüfen"
+hilfe = "Nur für https mit selbst signiertem Zertifikat im eigenen Heimnetz."
+typ = "schalter"
+standard = false

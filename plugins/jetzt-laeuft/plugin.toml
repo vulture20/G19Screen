@@ -1,0 +1,18 @@
+# G19Screen-Plugin „Jetzt läuft“ (mitgeliefert)
+id = "jetzt-laeuft"
+name = "Jetzt läuft"
+beschreibung = "Titel, Interpret, Cover und Fortschritt der laufenden Musik oder des Videos; steuerbar mit den Display-Tasten"
+befehl = "jetzt-laeuft.exe"
+
+[[einstellung]]
+schluessel = "cover"
+bezeichnung = "Cover anzeigen"
+typ = "schalter"
+standard = true
+
+[[einstellung]]
+schluessel = "steuern"
+bezeichnung = "Wiedergabe mit den Tasten steuern"
+hilfe = "OK: Pause und weiter, Links und Rechts: voriger und nächster Titel, Hoch und Runter: anderes Programm."
+typ = "schalter"
+standard = true

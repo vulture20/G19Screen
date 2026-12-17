@@ -7,6 +7,27 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [0.5.0] - 2026-12-17
+
+### Hinzugefügt
+
+- Plugin „Jetzt läuft“ (mitgeliefert): Titel, Interpret, Album, Cover und
+  Fortschritt der laufenden Wiedergabe aus allen Programmen, die Windows ihre
+  Wiedergabe melden. OK pausiert, Links/Rechts springt zum vorigen/nächsten
+  Titel, Hoch/Runter wechselt zwischen mehreren Programmen.
+- Plugin „Netzwerk“ (mitgeliefert): Empfangen und Senden mit Verlauf der
+  letzten Minute, Ping (ICMP, ohne Administratorrechte), lokale und auf
+  Wunsch öffentliche IP-Adresse. Adapter, Einheit und Ping-Ziel einstellbar.
+- Plugin „Termine“ (mitgeliefert): die nächsten Termine aus einem oder
+  mehreren Kalendern im iCalendar-Format (Google, Outlook, iCloud, Nextcloud
+  oder Datei), nach Tagen gruppiert, mit Wiederholungen, Ausnahmen,
+  verschobenen Einzelterminen, Zeitzonen (auch Windows-Namen aus Outlook)
+  und ganztägigen Terminen.
+- Plugin „Home Assistant“ (mitgeliefert): Zustände gewählter Entitäten über
+  die REST-Schnittstelle; Hoch/Runter wählt, OK schaltet Lampen, Schalter,
+  Rollläden und mehr oder löst Szenen, Skripte und Knöpfe aus. Schlösser
+  werden bewusst nicht geschaltet. Fragt nur ab, solange es zu sehen ist.
+
 ## [0.4.0] - 2026-12-17
 
 ### Hinzugefügt
@@ -145,7 +166,8 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 - `THIRD_PARTY_NOTICES.md`, Abschnitt „Credits und Fremdprojekte“ in der
   README sowie SPDX- und Herkunftshinweise in allen Quelldateien.
 
-[Unveröffentlicht]: https://github.com/vulture20/G19Screen/compare/v0.4.0...HEAD
+[Unveröffentlicht]: https://github.com/vulture20/G19Screen/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/vulture20/G19Screen/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/vulture20/G19Screen/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/vulture20/G19Screen/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/vulture20/G19Screen/compare/v0.1.0...v0.2.0
