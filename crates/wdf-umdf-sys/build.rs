@@ -242,6 +242,9 @@ fn generate() {
         .blocklist_item("NTSTATUS")
         .blocklist_item("IddMinimumVersionRequired")
         .blocklist_item("WdfMinimumVersionRequired")
+        // G19Screen: C-Laufzeitfunktionen nicht neu deklarieren. Neuere
+        // Rust-Versionen lehnen abweichende Signaturen (C-unwind) ab.
+        .blocklist_function("memcpy|memmove|memset|memcmp|strlen")
         .clang_arg("--language=c++")
         .clang_arg("-fms-compatibility")
         .clang_arg("-fms-extensions")

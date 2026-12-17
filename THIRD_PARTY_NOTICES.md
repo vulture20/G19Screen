@@ -39,7 +39,7 @@ enthält in Abschnitt 13 die Regelung zur Kombination.
 - Lizenz: MIT
 - Copyright (c) 2024 Cherry
 - Übernommen:
-  - `crates/wdf-umdf-sys` und `crates/wdf-umdf` unverändert bis auf Formatierung, Clippy-Ausnahmen und die
+  - `crates/wdf-umdf-sys` und `crates/wdf-umdf` unverändert bis auf Formatierung, Lint-Ausnahmen, eine bindgen-Sperrliste für C-Laufzeitfunktionen und die
     Cargo-Manifeste (weiterhin MIT, siehe `LICENSE-MIT` in den Ordnern)
   - `crates/g19screen-driver/src/helpers.rs`, `direct_3d_device.rs` und
     `swap_chain_processor.rs` (MIT, ergänzt um die Bildübergabe)

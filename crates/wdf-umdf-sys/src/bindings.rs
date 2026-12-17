@@ -2,6 +2,8 @@
 #![allow(clippy::all)]
 #![allow(clippy::pedantic)]
 #![allow(clippy::restriction)]
+// G19Screen: generierter Code, Compiler-Warnungen (z. B. unnecessary_transmutes) ignorieren.
+#![allow(warnings)]
 
 // stand-in type replacing NTSTATUS in the bindings
 use crate::NTSTATUS;
