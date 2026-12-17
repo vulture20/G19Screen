@@ -136,13 +136,24 @@ pub fn display(app: &mut App, ui: &mut egui::Ui) {
             ui.horizontal(|ui| {
                 ui.checkbox(&mut m.backlight_on, "festlegen");
                 ui.add_enabled_ui(m.backlight_on, |ui| {
-                    ui.color_edit_button_srgb(&mut m.backlight);
+                    ui.color_edit_button_srgb(&mut m.backlight)
+                        .on_hover_text("Farbe wählen");
                 });
             });
             ui.end_row();
+
+            ui.label("Helligkeit der Tasten");
+            ui.add_enabled(
+                m.backlight_on,
+                egui::Slider::new(&mut m.backlight_brightness, 0..=100).suffix(" %"),
+            );
+            ui.end_row();
         });
     ui.add_space(16.0);
-    ui.weak("Ohne „festlegen“ lässt G19Screen die Tastenbeleuchtung, wie sie ist.");
+    ui.weak(
+        "Ohne „festlegen“ lässt G19Screen die Tastenbeleuchtung, wie sie ist. \
+         Die Beleuchtungstaste an der Tastatur schaltet sie weiterhin aus und ein.",
+    );
     ui.add_space(16.0);
     ui.label(RichText::new("Tasten am Display").strong());
     egui::Grid::new("lkeys")

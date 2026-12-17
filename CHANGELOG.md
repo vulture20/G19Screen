@@ -22,6 +22,7 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 - Einstellungsfenster `g19screen-settings.exe` mit den Seiten G-Tasten,
   Anzeige, Applets (hinzufügen, entfernen, ein-/ausschalten, Reihenfolge,
   automatischer Wechsel), Updates und Info (Autor, Lizenz, Credits).
+- Tastenbeleuchtung: Farbe und Helligkeit in den Einstellungen wählbar.
 - Einstellungsdatei `%ProgramData%\G19Screen\config.toml`; Änderungen wirken
   ohne Neustart. Die Gruppe „Benutzer“ darf sie bearbeiten.
 - Der Dienst liest jetzt auch die Tasten der G19. Fehlt WinUSB für das

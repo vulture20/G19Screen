@@ -44,6 +44,9 @@ start = "desktop"
 # Auskommentiert lässt G19Screen die Beleuchtung unverändert.
 # beleuchtung = [255, 255, 255]
 
+# Helligkeit der Tastenbeleuchtung in Prozent (0 bis 100).
+helligkeit = 100
+
 [applets]
 # Hinzugefügte Applets in Anzeigereihenfolge. Verfügbar: "uhr", "system"
 liste = ["uhr", "system"]
@@ -103,10 +106,30 @@ pub enum Start {
     Applets,
 }
 
-#[derive(Debug, Clone, PartialEq, Default, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Keyboard {
     pub beleuchtung: Option<[u8; 3]>,
+    /// Helligkeit der Tastenbeleuchtung in Prozent.
+    pub helligkeit: u8,
+}
+
+impl Default for Keyboard {
+    fn default() -> Self {
+        Self {
+            beleuchtung: None,
+            helligkeit: 100,
+        }
+    }
+}
+
+impl Keyboard {
+    /// Farbe, die an die Tastatur geht: `beleuchtung` mit der Helligkeit verrechnet.
+    pub fn effective_color(&self) -> Option<[u8; 3]> {
+        let pct = u16::from(self.helligkeit.min(100));
+        self.beleuchtung
+            .map(|rgb| rgb.map(|c| ((u16::from(c) * pct + 50) / 100) as u8))
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -334,6 +357,7 @@ pub fn update_text(text: &str, cfg: &Config) -> Result<String> {
             tastatur.remove("beleuchtung");
         }
     }
+    tastatur["helligkeit"] = value(i64::from(cfg.tastatur.helligkeit.min(100)));
 
     let applets = table(root, "applets")?;
     applets["liste"] = value(
@@ -396,6 +420,7 @@ mod tests {
         assert_eq!(c.anzeige.helligkeit, 100);
         assert_eq!(c.anzeige.start, Start::Applets);
         assert_eq!(c.tastatur.beleuchtung, Some([1, 2, 3]));
+        assert_eq!(c.tastatur.helligkeit, 100);
         assert_eq!(c.applets.liste, vec!["system"]);
     }
 
@@ -494,5 +519,20 @@ mod tests {
         assert_eq!(f.load().unwrap(), Config::default());
         assert!(!f.changed());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn keyboard_brightness_scales_color() {
+        let mut k = Keyboard {
+            beleuchtung: Some([255, 100, 0]),
+            helligkeit: 50,
+        };
+        assert_eq!(k.effective_color(), Some([128, 50, 0]));
+        k.helligkeit = 0;
+        assert_eq!(k.effective_color(), Some([0, 0, 0]));
+        k.helligkeit = 200;
+        assert_eq!(k.effective_color(), Some([255, 100, 0]));
+        k.beleuchtung = None;
+        assert_eq!(k.effective_color(), None);
     }
 }

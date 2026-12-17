@@ -82,6 +82,7 @@ pub struct Model {
     pub start_applets: bool,
     pub backlight_on: bool,
     pub backlight: [u8; 3],
+    pub backlight_brightness: u8,
     /// Hinzugefügte Applets in Anzeigereihenfolge, mit „aktiv“.
     pub applets: Vec<(String, bool)>,
     /// Sekunden bis zum automatischen Wechsel, 0 = aus.
@@ -140,6 +141,7 @@ impl Model {
             start_applets: cfg.anzeige.start == Start::Applets,
             backlight_on: cfg.tastatur.beleuchtung.is_some(),
             backlight: cfg.tastatur.beleuchtung.unwrap_or([255, 255, 255]),
+            backlight_brightness: cfg.tastatur.helligkeit.min(100),
             applets,
             rotation: cfg.applets.rotation,
         }
@@ -169,6 +171,7 @@ impl Model {
             Start::Desktop
         };
         cfg.tastatur.beleuchtung = self.backlight_on.then_some(self.backlight);
+        cfg.tastatur.helligkeit = self.backlight_brightness;
         cfg.applets.liste = self.applets.iter().map(|(id, _)| id.clone()).collect();
         cfg.applets.inaktiv = self
             .applets
@@ -297,6 +300,7 @@ mod tests {
             brightness: 30,
             backlight_on: true,
             backlight: [1, 2, 3],
+            backlight_brightness: 40,
             rotation: 15,
             ..Model::default()
         };
@@ -323,6 +327,7 @@ mod tests {
         assert_eq!(back.profiles[1][4].shortcut, "Strg+Umschalt+M");
         assert_eq!(back.profiles[2][11].args, "a.txt");
         assert_eq!(back.backlight, [1, 2, 3]);
+        assert_eq!(back.backlight_brightness, 40);
     }
 
     #[test]

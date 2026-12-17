@@ -36,7 +36,7 @@ G-, M- und L-Tasten können frei belegt werden.
 | 1 | Fundament: Protokoll-Bibliothek, Testwerkzeug `g19ctl` (Bilder senden, Tasten lesen, Helligkeit, Beleuchtung), automatischer Build | ✅ fertig |
 | 2 | IddCx-Treiber (UMDF): Das Display erscheint als Monitor in Windows, Hintergrunddienst überträgt das Bild | ✅ fertig (auf echter G19 getestet, ca. 20 Bilder/s) |
 | 3 | Windows-Dienst, Installer mit selbst signiertem Zertifikat und WinUSB-Treiber, Update-Funktion, automatische GitHub-Releases | ✅ fertig |
-| 4 | Umschalten Desktop/Applets, erste Applets (4a) · Tastenbelegung und Einstellungsfenster (4b) · GPU und OctoPrint (4c) · Plugin-Schnittstelle (4d) | 🚧 in Arbeit |
+| 4 | Umschalten Desktop/Applets, erste Applets (4a) · Tastenbelegung und Einstellungsfenster (4b) · Einstellungen je Applet, Applets für GPU, OctoPrint und Claude-Nutzung (4c) · Plugin-Schnittstelle (4d) | 🚧 in Arbeit |
 
 ## Voraussetzungen
 
@@ -171,7 +171,7 @@ im Startmenü oder mit der **Menü-Taste** neben dem Display.
 | Seite | Inhalt |
 |---|---|
 | G-Tasten | Belegung von G1–G12 für M1, M2 und M3; Kürzel lassen sich per „Aufnehmen“ einfach drücken |
-| Anzeige | Helligkeit, Startansicht (Desktop oder Applets), Farbe der Tastenbeleuchtung |
+| Anzeige | Helligkeit, Startansicht (Desktop oder Applets), Farbe und Helligkeit der Tastenbeleuchtung |
 | Applets | Applets hinzufügen, entfernen, ein- und ausschalten, Reihenfolge, automatischer Wechsel |
 | Updates | nach einer neuen Version suchen und sie installieren |
 | Info | Version, Autor, Lizenz, Credits und Fremdprojekte |

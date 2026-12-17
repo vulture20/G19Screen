@@ -119,7 +119,7 @@ impl Device {
         {
             log!("Helligkeit konnte nicht gesetzt werden: {e:#}");
         }
-        if let (true, Some([r, g, b])) = (self.has_keys, cfg.tastatur.beleuchtung) {
+        if let (true, Some([r, g, b])) = (self.has_keys, cfg.tastatur.effective_color()) {
             if let Err(e) = self.g19.control(&control::key_backlight(r, g, b)) {
                 log!("Tastenbeleuchtung konnte nicht gesetzt werden: {e:#}");
             }
