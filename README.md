@@ -85,6 +85,7 @@ weiter.
 | `g19ctl brightness 50` | Display-Helligkeit 0–100 |
 | `g19ctl backlight 0 128 255` | Farbe der Tastenbeleuchtung |
 | `g19ctl keys` | Zeigt gedrückte G-, M- und L-Tasten an, Ende mit Strg+C |
+| `g19ctl keys --raw` | Zusätzlich die rohen USB-Reports in Hex (zur Fehlersuche) |
 
 Das Muster `grid` hat oben links ein rotes Quadrat und weiße Diagonalen.
 Daran sieht man sofort, ob das Bild gespiegelt oder verschoben ist.

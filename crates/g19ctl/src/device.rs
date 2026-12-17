@@ -161,8 +161,13 @@ impl G19 {
     }
 
     /// Liest Tastendrücke und ruft `on_change` bei jeder Änderung auf.
+    /// `on_report` erhält zusätzlich jeden Roh-Report mit seinem Endpunkt.
     /// Läuft, bis `on_change` `false` zurückgibt.
-    pub fn watch_keys(&self, mut on_change: impl FnMut(Keys) -> bool) -> Result<()> {
+    pub fn watch_keys(
+        &self,
+        mut on_report: impl FnMut(u8, &[u8]),
+        mut on_change: impl FnMut(Keys) -> bool,
+    ) -> Result<()> {
         let keys_intf = self
             .keys
             .as_ref()
@@ -184,6 +189,7 @@ impl G19 {
 
             if let Some(c) = g_ep.wait_next_complete(poll) {
                 c.status.context("Lesen der G-Tasten fehlgeschlagen")?;
+                on_report(ENDPOINT_GKEYS_IN, &c.buffer[..c.actual_len]);
                 if let Some(k) = parse_gkeys(&c.buffer[..c.actual_len]) {
                     changed |= k != g_state;
                     g_state = k;
@@ -196,6 +202,7 @@ impl G19 {
 
             if let Some(c) = l_ep.wait_next_complete(poll) {
                 c.status.context("Lesen der L-Tasten fehlgeschlagen")?;
+                on_report(ENDPOINT_LKEYS_IN, &c.buffer[..c.actual_len]);
                 if let Some(k) = parse_lkeys(&c.buffer[..c.actual_len]) {
                     changed |= k != l_state;
                     l_state = k;

@@ -18,7 +18,13 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
   GitHub Actions.
 - README mit Einrichtung von WinUSB, Bedienungsanleitung und technischem
   Hintergrund.
+- `g19ctl keys --raw` gibt die rohen Tasten-Reports zur Fehlersuche aus.
 - Lizenz: AGPL-3.0-or-later.
+
+### Bekannte Probleme
+
+- Die Beleuchtungstaste wird nach dem ersten G-/M-Tastendruck dauerhaft als
+  gedrückt gemeldet. Die Ursache wird mit `g19ctl keys --raw` untersucht.
 - `THIRD_PARTY_NOTICES.md`, Abschnitt „Credits und Fremdprojekte“ in der
   README sowie SPDX- und Herkunftshinweise in allen Quelldateien.
 
