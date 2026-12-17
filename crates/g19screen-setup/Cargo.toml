@@ -1,0 +1,15 @@
+[package]
+name = "g19screen-setup"
+description = "Installiert und entfernt das virtuelle G19Screen-Display-Gerät"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true

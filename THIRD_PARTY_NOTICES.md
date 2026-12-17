@@ -38,8 +38,13 @@ enthält in Abschnitt 13 die Regelung zur Kombination.
 - Quelle: https://github.com/MolotovCherry/virtual-display-rs
 - Lizenz: MIT
 - Copyright (c) 2024 Cherry
-- Verwendung: geplante Grundlage für den IddCx-Treiber (Schritt 2). Sobald
-  Code daraus übernommen wird, behalten die betroffenen Dateien diesen Hinweis.
+- Übernommen:
+  - `crates/wdf-umdf-sys` und `crates/wdf-umdf` unverändert bis auf Formatierung, Lint-Ausnahmen, eine bindgen-Sperrliste für C-Laufzeitfunktionen und die
+    Cargo-Manifeste (weiterhin MIT, siehe `LICENSE-MIT` in den Ordnern)
+  - `crates/g19screen-driver/src/helpers.rs`, `direct_3d_device.rs` und
+    `swap_chain_processor.rs` (MIT, ergänzt um die Bildübergabe)
+  - Aufbau von `entry.rs`, `callbacks.rs`, `context.rs`, der Basis-EDID in
+    `edid.rs` und der INF-Datei
 
 Lizenztext:
 

@@ -30,13 +30,13 @@ jobs:
         run: cargo fmt --all --check
 
       - name: Clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --all-targets -- -D warnings
 
       - name: Tests
-        run: cargo test --workspace
+        run: cargo test
 
       - name: Release-Build
-        run: cargo build --workspace --release
+        run: cargo build --release
 
       - name: Testwerkzeug hochladen
         uses: actions/upload-artifact@v7
@@ -46,4 +46,70 @@ jobs:
             target/release/g19ctl.exe
             README.md
             LICENSE
+          if-no-files-found: error
+
+  driver:
+    name: Treiber bauen und testsignieren
+    # windows-2022 enthält das Windows Driver Kit und LLVM (für bindgen).
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Rust installieren
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: driver
+
+      # Nur der eigene Treibercode; die übernommenen Crates wdf-umdf(-sys)
+      # bleiben unverändert und werden nicht gelintet.
+      - name: Clippy (Treiber)
+        run: cargo clippy -p g19screen-driver -- -D warnings
+
+      - name: Release-Build
+        run: cargo build --workspace --release
+
+      - name: WDK-Werkzeuge finden
+        shell: pwsh
+        run: |
+          $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+          $ver = Get-ChildItem $kits -Directory | Where-Object { $_.Name -like '10.*' -and (Test-Path "$($_.FullName)\x64\stampinf.exe") } | Sort-Object Name | Select-Object -Last 1
+          if (-not $ver) { throw "Windows Driver Kit nicht gefunden" }
+          "WDK_BIN=$($ver.FullName)" >> $env:GITHUB_ENV
+          Write-Host "WDK: $($ver.FullName)"
+
+      - name: Treiberpaket erstellen und testsignieren
+        shell: pwsh
+        run: |
+          $out = "package"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item target\release\G19ScreenDriver.dll $out\
+          Copy-Item crates\g19screen-driver\G19ScreenDriver.inf $out\
+          $version = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages | Where-Object name -eq 'g19screen-driver' | Select-Object -ExpandProperty version
+          # UMDF-Version muss zu wdf-umdf-sys passen (UMDF_V in build.rs)
+          & "$env:WDK_BIN\x64\stampinf.exe" -f "$out\G19ScreenDriver.inf" -a amd64 -u 2.31.0 -v "$version.0" -d '*'
+          if ($LASTEXITCODE -ne 0) { throw "stampinf fehlgeschlagen" }
+          & "$env:WDK_BIN\x86\Inf2Cat.exe" /driver:$out /os:10_X64 /uselocaltime
+          if ($LASTEXITCODE -ne 0) { throw "Inf2Cat fehlgeschlagen" }
+
+          # Testzertifikat (wird in Schritt 3 durch ein dauerhaftes ersetzt)
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=G19Screen Test" -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(5)
+          Export-Certificate -Cert $cert -FilePath "$out\G19ScreenTest.cer" | Out-Null
+          foreach ($f in "$out\G19ScreenDriver.dll", "$out\G19ScreenDriver.cat") {
+            & "$env:WDK_BIN\x64\signtool.exe" sign /fd SHA256 /sha1 $cert.Thumbprint /s My $f
+            if ($LASTEXITCODE -ne 0) { throw "signtool fehlgeschlagen für $f" }
+          }
+
+          Copy-Item target\release\g19screen-setup.exe, target\release\g19screen-service.exe, target\release\g19ctl.exe $out\
+          Copy-Item README.md, LICENSE, THIRD_PARTY_NOTICES.md $out\
+          Get-ChildItem $out
+
+      - name: Treiberpaket hochladen
+        uses: actions/upload-artifact@v7
+        with:
+          name: g19screen-driver-windows-x64
+          path: package
           if-no-files-found: error

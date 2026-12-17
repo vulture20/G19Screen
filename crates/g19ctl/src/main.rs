@@ -4,7 +4,6 @@
 
 //! `g19ctl`: Testwerkzeug für das LCD und die Tasten der Logitech G19.
 
-mod device;
 mod patterns;
 
 use std::path::PathBuf;
@@ -19,7 +18,9 @@ use g19_protocol::{
 use image::imageops::FilterType;
 use nusb::MaybeFuture;
 
-use crate::{device::G19, patterns::Pattern};
+use g19_usb::{self as device, G19};
+
+use crate::patterns::Pattern;
 
 #[derive(Parser)]
 #[command(

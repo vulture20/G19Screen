@@ -1,0 +1,15 @@
+[package]
+name = "g19screen-service"
+description = "Hintergrunddienst: holt die Bilder des G19Screen-Monitors und schickt sie an die G19"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+g19-protocol = { path = "../g19-protocol" }
+g19-usb = { path = "../g19-usb" }
+g19screen-ipc = { path = "../g19screen-ipc" }
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
