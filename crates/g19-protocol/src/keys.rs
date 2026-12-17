@@ -1,3 +1,13 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Copyright (C) 2026 G19Screen-Mitwirkende
+//
+// Diese Datei setzt das USB-Protokoll der Logitech G19 nach dem Vorbild von
+// g19daemon (https://github.com/mortendynamite/g19daemon, GPL-3.0-or-later,
+// Copyright (C) 2014 die g19daemon-Mitwirkenden) und libg19
+// (Copyright (C) 2010-2012 James Geboski, GPL-3.0-or-later) in Rust um.
+// Siehe THIRD_PARTY_NOTICES.md.
+
 //! Tasten der G19.
 //!
 //! Die Tastatur meldet zwei Arten von Sondertasten über getrennte Endpunkte:

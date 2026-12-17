@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Copyright (C) 2026 G19Screen-Mitwirkende
+
 //! `g19ctl`: Testwerkzeug für das LCD und die Tasten der Logitech G19.
 
 mod device;

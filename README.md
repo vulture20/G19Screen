@@ -147,12 +147,19 @@ G19Screen steht unter der
 [GNU Affero General Public License 3.0 oder neuer](LICENSE)
 (`AGPL-3.0-or-later`).
 
-- Das USB-Protokoll stammt aus
-  [g19daemon](https://github.com/mortendynamite/g19daemon) (GPL-3.0) bzw.
-  dessen Vorgänger libg19 von James Geboski.
-- Die Treiber-Grundlage liefert
-  [virtual-display-rs](https://github.com/MolotovCherry/virtual-display-rs)
-  (MIT).
+### Credits und Fremdprojekte
+
+| Projekt | Lizenz | Was übernommen wurde |
+|---|---|---|
+| [g19daemon](https://github.com/mortendynamite/g19daemon) | GPL-3.0-or-later | USB-Protokoll der G19 (Bildformat, Endpunkte, Tasten, Steuerbefehle), in Rust neu umgesetzt |
+| libg19 von James Geboski | GPL-3.0-or-later | 512-Byte-Bildkopf (über g19daemon) |
+| [virtual-display-rs](https://github.com/MolotovCherry/virtual-display-rs) | MIT | geplante Grundlage für den IddCx-Treiber (Schritt 2) |
+
+Beide Lizenzen sind mit der AGPL-3.0 vereinbar: MIT-Code darf mit Lizenzhinweis
+übernommen werden, und die GPL-3.0 erlaubt in Abschnitt 13 die Kombination mit
+AGPL-3.0-Code. Details und Copyright-Hinweise stehen in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Dateien mit übernommener
+Logik tragen einen entsprechenden Kopfkommentar.
 
 Logitech und G19 sind Marken von Logitech. Dieses Projekt steht in keiner
 Verbindung zu Logitech.
