@@ -10,7 +10,7 @@ authors.workspace = true
 [dependencies]
 g19screen-claude = { path = "../g19screen-claude" }
 g19screen-config = { path = "../g19screen-config" }
-eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts"] }
+eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts", "clipboard", "links"] }
 image = { version = "0.25", default-features = false, features = ["png"] }
 g19screen-update = { path = "../g19screen-update" }
 

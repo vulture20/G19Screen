@@ -255,13 +255,21 @@ impl eframe::App for App {
 
         egui::CentralPanel::default().show(ui, |ui| {
             ui.add_space(8.0);
-            match self.tab {
-                Tab::Keys => pages::keys(self, ui),
-                Tab::Display => pages::display(self, ui),
-                Tab::Applets => pages::applets(self, ui),
-                Tab::Updates => self.updater.ui(ui),
-                Tab::Info => pages::info(ui),
+            if self.tab == Tab::Keys {
+                // hat einen eigenen Scrollbereich für die Tastenliste
+                pages::keys(self, ui);
+                return;
             }
+            egui::ScrollArea::vertical()
+                .id_salt(("seite", self.tab as u8))
+                .auto_shrink([false, false])
+                .show(ui, |ui| match self.tab {
+                    Tab::Keys => {}
+                    Tab::Display => pages::display(self, ui),
+                    Tab::Applets => pages::applets(self, ui),
+                    Tab::Updates => self.updater.ui(ui),
+                    Tab::Info => pages::info(ui),
+                });
         });
         if self.tab == Tab::Applets {
             let ctx = ui.ctx().clone();

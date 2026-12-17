@@ -426,29 +426,34 @@ pub fn applet_settings(app: &mut App, ctx: &egui::Context) {
             .applet_settings
             .entry(info.id.to_string())
             .or_default();
-        egui::Grid::new("applet-settings-grid")
-            .num_columns(2)
-            .spacing([16.0, 10.0])
+        let max_height = (ctx.content_rect().height() - 260.0).max(160.0);
+        egui::ScrollArea::vertical()
+            .max_height(max_height)
             .show(ui, |ui| {
-                for s in info.settings {
-                    let label = ui.label(s.label);
-                    if !s.help.is_empty() {
-                        label.on_hover_text(s.help);
-                    }
-                    let v = values
-                        .entry(s.key.to_string())
-                        .or_insert_with(|| s.default_value());
-                    if s.sanitize(Some(v)) != *v {
-                        *v = s.default_value();
-                    }
-                    setting_widget(ui, s, v);
-                    ui.end_row();
+                egui::Grid::new("applet-settings-grid")
+                    .num_columns(2)
+                    .spacing([16.0, 10.0])
+                    .show(ui, |ui| {
+                        for s in info.settings {
+                            let label = ui.label(s.label);
+                            if !s.help.is_empty() {
+                                label.on_hover_text(s.help);
+                            }
+                            let v = values
+                                .entry(s.key.to_string())
+                                .or_insert_with(|| s.default_value());
+                            if s.sanitize(Some(v)) != *v {
+                                *v = s.default_value();
+                            }
+                            setting_widget(ui, s, v);
+                            ui.end_row();
+                        }
+                    });
+                if info.id == crate::claude::APPLET {
+                    ui.add_space(12.0);
+                    app.claude.ui(ui);
                 }
             });
-        if info.id == crate::claude::APPLET {
-            ui.add_space(12.0);
-            app.claude.ui(ui);
-        }
         ui.add_space(16.0);
         ui.horizontal(|ui| {
             if ui.button("Standardwerte").clicked() {
@@ -485,12 +490,35 @@ fn setting_widget(ui: &mut egui::Ui, s: &catalog::Setting, v: &mut Value) {
                 ..
             },
             Value::String(t),
-        ) => ui.add(
-            egui::TextEdit::singleline(t)
-                .password(secret)
-                .hint_text(placeholder)
-                .desired_width(260.0),
-        ),
+        ) => {
+            // Bei Textfeldern kommt es auf das Format an: Hilfe sichtbar
+            // darunter statt nur als Tooltip.
+            ui.vertical(|ui| {
+                let shown_id = ui.scope_id().with(("zeigen", s.key));
+                let mut shown = ui.data(|d| d.get_temp::<bool>(shown_id).unwrap_or(false));
+                ui.horizontal(|ui| {
+                    ui.add(
+                        egui::TextEdit::singleline(t)
+                            .password(secret && !shown)
+                            .hint_text(placeholder)
+                            .desired_width(if secret { 200.0 } else { 260.0 }),
+                    );
+                    if secret
+                        && ui
+                            .small_button(if shown { "Verbergen" } else { "Zeigen" })
+                            .clicked()
+                    {
+                        shown = !shown;
+                        ui.data_mut(|d| d.insert_temp(shown_id, shown));
+                    }
+                });
+                if !s.help.is_empty() {
+                    ui.set_max_width(270.0);
+                    ui.add(egui::Label::new(RichText::new(s.help).weak().small()).wrap());
+                }
+            })
+            .response
+        }
         (SettingKind::Choice { options, .. }, Value::String(t)) => {
             let shown = options
                 .iter()

@@ -28,7 +28,7 @@ const CALENDAR_COLOURS: [&str; 5] = ["akzent", "akzent2", "warnung", "heiss", "t
 /// Adressen aus der Einstellung.
 fn sources(setting: &str) -> Vec<String> {
     setting
-        .split(|c: char| c.is_whitespace() || c == ',')
+        .split(|c: char| c.is_whitespace() || c == ',' || c == ';')
         .filter(|s| !s.is_empty())
         .map(|s| match s.strip_prefix("webcal://") {
             Some(rest) => format!("https://{rest}"),
@@ -392,7 +392,7 @@ mod tests {
     #[test]
     fn source_list() {
         assert_eq!(
-            sources(" webcal://a.example/x.ics, https://b.example/y.ics\nC:\\k.ics "),
+            sources(" webcal://a.example/x.ics, https://b.example/y.ics;C:\\k.ics "),
             vec![
                 "https://a.example/x.ics",
                 "https://b.example/y.ics",

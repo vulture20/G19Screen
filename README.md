@@ -229,7 +229,10 @@ Kalender → Privatadresse im iCal-Format*, bei Outlook.com unter *Einstellungen
 → Freigegebene Kalender → Kalender veröffentlichen (ICS)*, bei iCloud unter
 *Kalender teilen → Öffentlicher Kalender*. Diese Adressen sind wie ein
 Passwort: Wer sie kennt, sieht deine Termine. Sie stehen im Klartext in
-`config.toml`.
+`config.toml`. Mehrere Kalender trägst du in dasselbe Feld ein, getrennt durch
+ein Semikolon, z. B. `https://…/privat.ics; https://…/arbeit.ics`. Jeder
+Kalender bekommt eine eigene Farbe. **Zeigen** neben dem Feld macht den Inhalt
+sichtbar.
 
 **Home Assistant einrichten:** Ein langlebiges Zugriffstoken erzeugst du in
 Home Assistant über deinen Namen unten links, Reiter *Sicherheit*, ganz unten

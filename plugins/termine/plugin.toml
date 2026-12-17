@@ -7,10 +7,10 @@ befehl = "termine.exe"
 [[einstellung]]
 schluessel = "kalender"
 bezeichnung = "Kalender-Adressen"
-hilfe = "Adresse im iCalendar-Format (.ics, auch webcal://) oder Pfad zu einer .ics-Datei. Mehrere durch Leerzeichen trennen. Bei Google: Kalendereinstellungen → „Privatadresse im iCal-Format“."
+hilfe = "Adresse im iCalendar-Format (.ics, auch webcal://) oder Pfad zu einer .ics-Datei. Mehrere Kalender durch Semikolon (;) trennen, z. B. https://…/a.ics; https://…/b.ics. Bei Google: Kalendereinstellungen → „Privatadresse im iCal-Format“."
 typ = "text"
 standard = ""
-platzhalter = "https://…/basic.ics"
+platzhalter = "https://…/a.ics; https://…/b.ics"
 geheim = true
 
 [[einstellung]]

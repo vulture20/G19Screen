@@ -28,6 +28,15 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
   die eine G-Taste startet.
 - Startmenü: „G19Screen-Einstellungen“ und „Nach Updates suchen“ haben das
   richtige Symbol.
+- Einstellungen: Einfügen aus der Zwischenablage funktioniert wieder in allen
+  Feldern, und die Links unter „Info“ öffnen sich. Hinweise zu Textfeldern
+  stehen sichtbar unter dem Feld, verdeckte Felder lassen sich mit „Zeigen“
+  aufdecken. „Termine“ nimmt mehrere Kalender-Adressen durch Semikolon
+  getrennt ([#22](https://github.com/vulture20/G19Screen/issues/22)).
+- Einstellungen: Die Seiten „Applets“, „Anzeige“, „Updates“ und „Info“ sowie
+  der Dialog mit den Einstellungen eines Applets bekommen einen Scrollbalken,
+  wenn der Inhalt nicht ins Fenster passt
+  ([#23](https://github.com/vulture20/G19Screen/issues/23)).
 
 ## [0.6.0] - 2026-12-17
 
