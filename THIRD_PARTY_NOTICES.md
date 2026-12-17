@@ -71,3 +71,14 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Inter (Schrift)
+
+- Quelle: https://github.com/rsms/inter
+- Lizenz: SIL Open Font License 1.1 (`OFL-1.1`)
+- Copyright (c) 2016-2023 The Inter Project Authors
+- Übernommen: die Schriftschnitte Regular und SemiBold, unverändert in
+  `crates/g19screen-applets/fonts/` und in `g19screen-service.exe`
+  eingebettet. Der vollständige Lizenztext liegt in
+  `crates/g19screen-applets/fonts/OFL.txt`. Die OFL erlaubt das Einbetten in
+  Software unter beliebiger Lizenz; die Schrift selbst bleibt unter der OFL.

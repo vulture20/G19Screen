@@ -8,7 +8,6 @@
 use std::{
     fs::{self, OpenOptions},
     io::Write,
-    path::PathBuf,
     sync::{
         atomic::{AtomicBool, Ordering},
         Mutex,
@@ -30,13 +29,7 @@ pub fn is_console() -> bool {
     !SERVICE_MODE.load(Ordering::Relaxed)
 }
 
-/// Ordner für Logdatei und Einstellungen.
-pub fn data_dir() -> PathBuf {
-    let base = std::env::var_os("ProgramData")
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir);
-    base.join("G19Screen")
-}
+pub use g19screen_config::data_dir;
 
 pub fn log(msg: &str) {
     if is_console() {
@@ -51,10 +44,7 @@ pub fn log(msg: &str) {
         let _ = fs::rename(&path, dir.join("service.old.log"));
     }
     if let Ok(mut f) = OpenOptions::new().create(true).append(true).open(&path) {
-        let secs = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_secs())
-            .unwrap_or(0);
-        let _ = writeln!(f, "[{secs}] {msg}");
+        let now = chrono::Local::now().format("%Y-%m-%d %H:%M:%S");
+        let _ = writeln!(f, "[{now}] {msg}");
     }
 }

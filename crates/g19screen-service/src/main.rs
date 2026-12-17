@@ -8,6 +8,9 @@
 //! Ohne Unterbefehl läuft das Programm in der Konsole. Der Installer trägt es
 //! mit `install-service` als Windows-Dienst ein.
 
+// Plattformunabhängig, damit die Tests auch unter Linux laufen.
+#[cfg_attr(not(windows), allow(dead_code))]
+mod applets;
 #[cfg(windows)]
 mod logging;
 #[cfg(windows)]

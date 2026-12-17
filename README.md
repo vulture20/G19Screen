@@ -18,6 +18,9 @@ G-, M- und L-Tasten können frei belegt werden.
 - [Funktionen und Fahrplan](#funktionen-und-fahrplan)
 - [Voraussetzungen](#voraussetzungen)
 - [Installation](#installation)
+- [Applets und Display-Tasten](#applets-und-display-tasten)
+- [G-Tasten belegen](#g-tasten-belegen)
+- [Einstellungen](#einstellungen)
 - [Fehlersuche](#fehlersuche)
 - [Benutzung von g19ctl](#benutzung-von-g19ctl)
 - [Aus dem Quellcode bauen](#aus-dem-quellcode-bauen)
@@ -33,7 +36,7 @@ G-, M- und L-Tasten können frei belegt werden.
 | 1 | Fundament: Protokoll-Bibliothek, Testwerkzeug `g19ctl` (Bilder senden, Tasten lesen, Helligkeit, Beleuchtung), automatischer Build | ✅ fertig |
 | 2 | IddCx-Treiber (UMDF): Das Display erscheint als Monitor in Windows, Hintergrunddienst überträgt das Bild | ✅ fertig (auf echter G19 getestet, ca. 20 Bilder/s) |
 | 3 | Windows-Dienst, Installer mit selbst signiertem Zertifikat und WinUSB-Treiber, Update-Funktion, automatische GitHub-Releases | ✅ fertig |
-| 4 | Tastenbelegung, Umschalten Desktop/Applets, Plugin-Schnittstelle, erste Applets | ⏳ geplant |
+| 4 | Umschalten Desktop/Applets, erste Applets (4a) · Tastenbelegung und Einstellungsfenster (4b) · Einstellungen je Applet, Applets für GPU, OctoPrint und Claude-Nutzung (4c) · Plugin-Schnittstelle (4d) | 🚧 in Arbeit |
 
 ## Voraussetzungen
 
@@ -82,8 +85,9 @@ anordnen.
 
 ### Updates
 
-Im Startmenü unter **G19Screen → Nach Updates suchen** prüft G19Screen, ob es
-eine neuere Version gibt, lädt den Installer herunter, prüft seine Prüfsumme
+Im Einstellungsfenster unter **Updates** (oder im Startmenü unter
+**G19Screen → Nach Updates suchen**) prüft G19Screen, ob es eine neuere
+Version gibt, lädt den Installer herunter, prüft seine Prüfsumme
 und startet ihn. Dasselbe geht in der Eingabeaufforderung:
 
 ```bat
@@ -97,8 +101,10 @@ Treiber. Einstellungen und das Gerät bleiben erhalten.
 ### Deinstallation
 
 Über **Einstellungen → Apps → G19Screen → Deinstallieren** (oder im Startmenü
-**G19Screen deinstallieren**). Dabei werden Dienst, Anzeigegerät,
-Treiberpakete und das Zertifikat wieder entfernt. Danach die G19 einmal neu
+**G19Screen deinstallieren**). Dabei werden Dienst, Tasten-Helfer,
+Anzeigegerät, Treiberpakete und das Zertifikat wieder entfernt, ebenso
+`install.log` und der dann leere Programmordner. Deine Einstellungen in
+`C:\ProgramData\G19Screen` bleiben für eine spätere Installation erhalten. Danach die G19 einmal neu
 einstecken, damit Windows wieder seinen Standardtreiber verwendet.
 
 ### Wo liegt was?
@@ -107,7 +113,78 @@ einstecken, damit Windows wieder seinen Standardtreiber verwendet.
 |---|---|
 | `C:\Program Files\G19Screen\` | Programme, Treiberpaket, Zertifikat, `install.log` |
 | `C:\ProgramData\G19Screen\service.log` | Protokoll des Dienstes (im Startmenü: *Dienst-Protokoll*) |
+| `C:\ProgramData\G19Screen\config.toml` | Einstellungen |
 | `C:\ProgramData\G19Screen\uninstall.log` | Protokoll der Deinstallation |
+| `%LOCALAPPDATA%\G19Screen\agent.log` | Protokoll des Tasten-Helfers |
+
+## Applets und Display-Tasten
+
+Neben dem Desktop kann das Display **Applets** zeigen. Bedient wird es mit
+den Tasten rund ums Display:
+
+| Taste | Wirkung |
+|---|---|
+| **Home** | zwischen Desktop und Applets umschalten |
+| **Menü** | Einstellungsfenster öffnen |
+| **Zurück** | nächstes aktives Applet |
+| **Pfeiltasten, OK** | Bedienung im Applet (Uhr: OK schaltet die Sekunden ein und aus) |
+
+Auf Wunsch wechseln die Applets automatisch, z. B. alle 10 Sekunden. Jeder
+Tastendruck startet die Wartezeit neu.
+
+Eingebaute Applets:
+
+| Name | Zeigt |
+|---|---|
+| Uhr | Uhrzeit, Fortschritt der Minute und Datum |
+| System | CPU-Last gesamt und je Kern, CPU-Temperatur (falls Windows sie liefert), Arbeitsspeicher, Laufzeit |
+
+<p align="center">
+  <img src="assets/applet-uhr.png" alt="Applet Uhr" width="320">
+  <img src="assets/applet-system.png" alt="Applet System" width="320">
+</p>
+
+## G-Tasten belegen
+
+G1 bis G12 lassen sich frei belegen, und zwar dreimal: Mit **M1**, **M2** und
+**M3** wählst du eine von drei Belegungen, die LED der gewählten M-Taste
+leuchtet. Jede G-Taste kann
+
+- ein **Tastenkürzel** drücken, z. B. `Strg+Umschalt+M`, `Alt+F4` oder
+  Medientasten wie `Wiedergabe`, `Lauter`, `Leiser`,
+- einen **Text** eintippen,
+- ein **Programm, eine Datei oder eine Webseite** öffnen.
+
+Ausgeführt werden die Belegungen vom kleinen Hintergrundprogramm
+`g19screen-agent.exe`, das bei jeder Anmeldung ohne Fenster startet. Der
+Dienst selbst läuft abgeschottet und könnte keine Tastendrücke an deine
+Programme schicken.
+
+> Hinweis: Windows lässt keine künstlichen Tastendrücke in Programme zu, die
+> mit Administratorrechten laufen. Dort wirken Tastenkürzel und Text nicht.
+
+## Einstellungen
+
+Alle Einstellungen erreichst du über das Fenster **G19Screen-Einstellungen**:
+im Startmenü oder mit der **Menü-Taste** neben dem Display.
+
+| Seite | Inhalt |
+|---|---|
+| G-Tasten | Belegung von G1–G12 für M1, M2 und M3; Kürzel lassen sich per „Aufnehmen“ einfach drücken |
+| Anzeige | Helligkeit, Startansicht (Desktop oder Applets), Farbe und Helligkeit der Tastenbeleuchtung |
+| Applets | Applets hinzufügen, entfernen, ein- und ausschalten, Reihenfolge, automatischer Wechsel |
+| Updates | nach einer neuen Version suchen und sie installieren |
+| Info | Version, Autor, Lizenz, Credits und Fremdprojekte |
+
+Nach **Speichern** übernehmen Dienst und Tasten-Helfer die Änderungen innerhalb
+weniger Sekunden, ohne Neustart.
+
+<p align="center"><img src="assets/einstellungen.png" alt="Einstellungsfenster" width="720"></p>
+
+Gespeichert wird alles in `C:\ProgramData\G19Screen\config.toml`. Die Datei
+lässt sich auch von Hand bearbeiten; sie enthält Erklärungen zu jedem Wert.
+Ist sie fehlerhaft, bleiben die bisherigen Einstellungen aktiv, und der Fehler
+steht in `service.log` bzw. `%LOCALAPPDATA%\G19Screen\agent.log`.
 
 ## Fehlersuche
 
@@ -216,7 +293,9 @@ und [LLVM](https://releases.llvm.org/) (für bindgen) benötigt. Paket und
 Installer baut `packaging\build-package.ps1` (braucht zusätzlich
 [Inno Setup 6](https://jrsoftware.org/isinfo.php)), so wie die CI.
 
-Tests laufen ohne angeschlossene Tastatur: `cargo test`.
+Tests laufen ohne angeschlossene Tastatur: `cargo test`. Vorschaubilder der
+Applets (auch unter Linux) erzeugt
+`cargo run -p g19screen-applets --example preview -- <Ordner>`.
 
 ## Projektaufbau
 
@@ -226,9 +305,14 @@ crates/
   g19-usb/            USB-Zugriff auf die G19 (nusb/WinUSB)
   g19ctl/             Kommandozeilen-Testwerkzeug
   g19screen-driver/   IddCx-Treiber (UMDF): meldet den 320×240-Monitor an
+  g19screen-agent/    Tasten-Helfer in der Windows-Sitzung: führt die G-Tasten aus
+  g19screen-applets/  Applets: Zeichenfläche, Schrift, Umschalten, Uhr und System
+  g19screen-config/   Einstellungsdatei config.toml (lesen, prüfen, schreiben)
   g19screen-ipc/      Bildübergabe Treiber → Dienst über Shared Memory
   g19screen-service/  Hintergrunddienst: Bild vom Treiber holen und an die G19 senden
+  g19screen-settings/ Einstellungsfenster (egui)
   g19screen-setup/    Legt das Anzeigegerät an, installiert den Treiber, sucht Updates
+  g19screen-update/   Update-Suche und Download über GitHub-Releases
   wdf-umdf-sys/       Rust-Bindings für UMDF und IddCx (aus virtual-display-rs)
   wdf-umdf/           Sichere Hüllen um diese Bindings (aus virtual-display-rs)
 packaging/
@@ -237,7 +321,8 @@ packaging/
   build-package.ps1   Baut, signiert und verpackt alles (CI)
   cleanup.ps1         Aufräumen bei der Deinstallation
   New-SigningCert.ps1 Erzeugt einmalig das Signaturzertifikat
-.github/workflows/ci.yml   Build, Tests, Installer und Veröffentlichungen
+.github/workflows/ci.yml       Build, Tests und Installer
+.github/workflows/release.yml  Veröffentlichungen
 ```
 
 So fließt ein Bild:
@@ -280,15 +365,18 @@ verweigert Veröffentlichungen.
 2. Im `CHANGELOG.md` den Abschnitt `[Unveröffentlicht]` in
    `## [x.y.z] - JJJJ-MM-TT` umbenennen und einen neuen leeren
    `[Unveröffentlicht]`-Abschnitt anlegen.
-3. Änderungen nach `main` bringen. Dann unter
-   [Actions → CI](https://github.com/vulture20/G19Screen/actions/workflows/ci.yml)
-   auf **Run workflow** klicken, Branch `main` lassen, den Haken bei
-   **veroeffentlichen** setzen und starten. Alternativ ein Tag hochladen,
-   z. B. `git tag v0.2.0` und `git push origin v0.2.0`.
-4. Die CI baut alles, prüft, dass Version und CHANGELOG zusammenpassen und die
-   Version noch nicht veröffentlicht ist, legt das Tag an und erstellt die
-   Veröffentlichung mit Installer, ZIP-Paket und den Notizen aus dem
-   CHANGELOG.
+3. Änderungen nach `main` bringen und warten, bis die CI dort grün ist. Sie
+   baut bei jedem Stand auf `main` den fertig signierten Installer.
+4. Unter
+   [Actions → Veröffentlichen](https://github.com/vulture20/G19Screen/actions/workflows/release.yml)
+   auf **Run workflow** klicken, Branch `main` lassen und starten.
+   Alternativ ein Tag hochladen, z. B. `git tag v0.2.0` und
+   `git push origin v0.2.0`.
+5. Der Workflow baut nichts neu. Er übernimmt den Installer aus dem CI-Lauf
+   für genau diesen Commit, prüft, dass Version und CHANGELOG zusammenpassen
+   und die Version noch nicht veröffentlicht ist, legt das Tag an und
+   erstellt die Veröffentlichung mit Installer, ZIP-Paket und den Notizen aus
+   dem CHANGELOG. Das dauert etwa eine Minute.
 
 ## Technischer Hintergrund
 
@@ -323,6 +411,8 @@ G19Screen steht unter der
 | [g19daemon](https://github.com/mortendynamite/g19daemon) | GPL-3.0-or-later | USB-Protokoll der G19 (Bildformat, Endpunkte, Tasten, Steuerbefehle), in Rust neu umgesetzt |
 | libg19 von James Geboski | GPL-3.0-or-later | 512-Byte-Bildkopf (über g19daemon) |
 | [virtual-display-rs](https://github.com/MolotovCherry/virtual-display-rs) | MIT | Grundlage des IddCx-Treibers: Crates `wdf-umdf-sys` und `wdf-umdf`, Aufbau des Treibers, Teile von Swap-Chain-Verarbeitung, Direct3D und EDID |
+| [Inter](https://github.com/rsms/inter) | OFL-1.1 | Schrift der Applets, unverändert eingebettet |
+| [egui / eframe](https://github.com/emilk/egui) | MIT oder Apache-2.0 | Oberfläche des Einstellungsfensters |
 
 Beide Lizenzen sind mit der AGPL-3.0 vereinbar: MIT-Code darf mit Lizenzhinweis
 übernommen werden, und die GPL-3.0 erlaubt in Abschnitt 13 die Kombination mit

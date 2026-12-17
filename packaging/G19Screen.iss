@@ -63,13 +63,27 @@ Name: "winusb"; Description: "WinUSB-Treiber für die G19 einrichten (ersetzt di
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 
 [Dirs]
-Name: "{commonappdata}\G19Screen"
+Name: "{commonappdata}\G19Screen"; Permissions: users-modify
 
 [Icons]
 Name: "{group}\Nach Updates suchen"; Filename: "{app}\g19screen-setup.exe"; Parameters: "update --pause"
 Name: "{group}\Anleitung"; Filename: "{app}\README.md"
+Name: "{group}\G19Screen-Einstellungen"; Filename: "{app}\g19screen-settings.exe"
 Name: "{group}\Dienst-Protokoll"; Filename: "{commonappdata}\G19Screen\service.log"
 Name: "{group}\G19Screen deinstallieren"; Filename: "{uninstallexe}"
+
+[Registry]
+; Tasten-Helfer bei jeder Anmeldung starten
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "G19ScreenAgent"; ValueData: """{app}\g19screen-agent.exe"""; Flags: uninsdeletevalue
+
+[Run]
+Filename: "{app}\g19screen-agent.exe"; Flags: nowait runasoriginaluser
+Filename: "{app}\g19screen-settings.exe"; Description: "Einstellungen öffnen"; Flags: nowait postinstall skipifsilent runasoriginaluser unchecked
+
+[UninstallDelete]
+; Protokoll des Installers; der Programmordner verschwindet danach, wenn er leer ist.
+Type: files; Name: "{app}\install.log"
+Type: dirifempty; Name: "{app}"
 
 [UninstallRun]
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\cleanup.ps1"""; Flags: runhidden waituntilterminated; RunOnceId: "Cleanup"
@@ -103,7 +117,10 @@ var
   OldService: String;
 begin
   Result := '';
-  { Bei einem Update den alten Dienst anhalten, sonst ist die EXE gesperrt. }
+  { Laufende Programme beenden, sonst sind die EXE-Dateien gesperrt. }
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM g19screen-agent.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM g19screen-settings.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  { Bei einem Update den alten Dienst anhalten. }
   OldService := ExpandConstant('{app}\g19screen-service.exe');
   if FileExists(OldService) then
     Exec(OldService, 'uninstall-service', '', SW_HIDE, ewWaitUntilTerminated, Code);

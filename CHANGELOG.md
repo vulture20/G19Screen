@@ -9,8 +9,39 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Hinzugefügt
 
+- Applets: Das Display zeigt wahlweise den Desktop oder Applets. Erste
+  Applets: „Uhr“ und „System“ (CPU gesamt und je Kern, Temperatur,
+  Arbeitsspeicher, Laufzeit). Auf Wunsch wechseln sie automatisch.
+- Tasten am Display: Home schaltet zwischen Desktop und Applets um, Menü
+  öffnet die Einstellungen, Zurück wechselt das Applet, Pfeiltasten und OK
+  bedienen das Applet.
+- G-Tasten frei belegbar mit Tastenkürzeln, Text oder dem Öffnen von
+  Programmen, Dateien und Webseiten, in drei Profilen (M1–M3). Die M-LED
+  zeigt das aktive Profil. Ausgeführt vom neuen Tasten-Helfer
+  `g19screen-agent.exe`, der bei jeder Anmeldung startet.
+- Einstellungsfenster `g19screen-settings.exe` mit den Seiten G-Tasten,
+  Anzeige, Applets (hinzufügen, entfernen, ein-/ausschalten, Reihenfolge,
+  automatischer Wechsel), Updates und Info (Autor, Lizenz, Credits).
+- Tastenbeleuchtung: Farbe und Helligkeit in den Einstellungen wählbar.
+- Einstellungsdatei `%ProgramData%\G19Screen\config.toml`; Änderungen wirken
+  ohne Neustart. Die Gruppe „Benutzer“ darf sie bearbeiten.
+- Der Dienst liest jetzt auch die Tasten der G19. Fehlt WinUSB für das
+  Tasten-Interface, läuft er wie bisher nur mit Anzeige weiter.
+- Zeitstempel im Dienst-Protokoll in lesbarer Ortszeit.
+- Neue Crates: `g19screen-applets` (Zeichenfläche mit tiny-skia,
+  eingebettete Schrift Inter unter OFL-1.1), `g19screen-config`,
+  `g19screen-agent`, `g19screen-settings` (egui) und `g19screen-update`.
 - Icon und Banner (`assets/`), verwendet in README, Installer und
   Deinstallationseintrag.
+
+### Geändert
+
+- Veröffentlichen baut nicht mehr neu: Der neue Workflow „Veröffentlichen“
+  übernimmt den signierten Installer aus dem CI-Lauf auf `main`. Pull
+  Requests, die nur Texte ändern, lösen keinen Windows-Build mehr aus, und
+  das Testwerkzeug wird nur noch einmal gebaut.
+- Die Deinstallation entfernt auch `install.log` und den dann leeren
+  Programmordner sowie den Tasten-Helfer.
 
 ## [0.1.0] - 2026-12-17
 
