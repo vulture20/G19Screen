@@ -50,7 +50,7 @@ New-Item -ItemType Directory -Force "$pkg\driver", "$pkg\winusb", $dist | Out-Nu
 Copy-Item target\release\G19ScreenDriver.dll, crates\g19screen-driver\G19ScreenDriver.inf "$pkg\driver\"
 Copy-Item packaging\G19WinUSB.inf "$pkg\winusb\"
 Copy-Item target\release\g19screen-setup.exe, target\release\g19screen-service.exe, target\release\g19ctl.exe $pkg
-Copy-Item README.md, CHANGELOG.md, LICENSE, THIRD_PARTY_NOTICES.md, packaging\cleanup.ps1 $pkg
+Copy-Item README.md, CHANGELOG.md, LICENSE, THIRD_PARTY_NOTICES.md, packaging\cleanup.ps1, assets\g19screen.ico $pkg
 
 # UMDF-Version muss zu wdf-umdf-sys passen (UMDF_V in dessen build.rs)
 Invoke-Tool $stampinf @('-f', "$pkg\driver\G19ScreenDriver.inf", '-a', 'amd64', '-u', '2.31.0', '-v', "$version.0", '-d', '*')
