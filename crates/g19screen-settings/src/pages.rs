@@ -187,7 +187,10 @@ pub fn applets(app: &mut App, ui: &mut egui::Ui) {
                 if ui.add_enabled(i > 0, egui::Button::new("Hoch")).clicked() {
                     swap = Some((i, i - 1));
                 }
-                if ui.add_enabled(i + 1 < n, egui::Button::new("Runter")).clicked() {
+                if ui
+                    .add_enabled(i + 1 < n, egui::Button::new("Runter"))
+                    .clicked()
+                {
                     swap = Some((i, i + 1));
                 }
                 if ui.button("Entfernen").clicked() {
