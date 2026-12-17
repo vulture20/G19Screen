@@ -194,8 +194,25 @@ const OCTOPRINT: AppletInfo = AppletInfo {
     ],
 };
 
+const CLAUDE: AppletInfo = AppletInfo {
+    id: "claude",
+    name: "Claude",
+    description: "Auslastung des Claude-Abos: 5-Stunden-Fenster und Woche",
+    settings: &[Setting {
+        key: "intervall",
+        label: "Abfrage alle",
+        help: "Wie oft die Nutzung abgefragt wird. Zu häufige Abfragen lehnt Claude ab.",
+        kind: SettingKind::Number {
+            default: 300,
+            min: 60,
+            max: 3600,
+            suffix: " s",
+        },
+    }],
+};
+
 /// Alle eingebauten Applets in Standardreihenfolge.
-pub const CATALOG: &[AppletInfo] = &[CLOCK, SYSTEM, GPU, OCTOPRINT];
+pub const CATALOG: &[AppletInfo] = &[CLOCK, SYSTEM, GPU, OCTOPRINT, CLAUDE];
 
 /// Sucht ein Applet anhand seiner Kennung (Groß-/Kleinschreibung egal).
 pub fn info(id: &str) -> Option<&'static AppletInfo> {

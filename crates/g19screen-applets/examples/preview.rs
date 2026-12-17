@@ -9,6 +9,7 @@ use chrono::{Local, TimeZone};
 use g19_protocol::keys::Keys;
 use g19screen_applets::{
     applets::{
+        claude::{Claude, UsageSource},
         clock::Clock,
         gpu::{Gpu, GpuSample, GpuSource},
         octoprint::{OctoPrint, PrinterSource, PrinterStatus, Settings},
@@ -33,6 +34,28 @@ impl GpuSource for FakeGpu {
             power: Some(142.0),
             fan: Some(41),
         })
+    }
+}
+
+struct FakeUsage;
+impl UsageSource for FakeUsage {
+    fn read(&mut self) -> Result<Option<g19screen_config::usage::ClaudeUsage>, String> {
+        use g19screen_config::usage::{ClaudeUsage, Window};
+        let now = Local.with_ymd_and_hms(2026, 12, 17, 19, 42, 31).unwrap();
+        let monday = Local.with_ymd_and_hms(2026, 12, 21, 8, 0, 0).unwrap();
+        Ok(Some(ClaudeUsage {
+            abgerufen: now.timestamp() - 120,
+            fuenf_stunden: Some(Window {
+                prozent: 62.0,
+                zuruecksetzen: Some(now.timestamp() + 2 * 3600 + 13 * 60),
+            }),
+            woche: Some(Window {
+                prozent: 28.0,
+                zuruecksetzen: Some(monday.timestamp()),
+            }),
+            woche_opus: None,
+            fehler: None,
+        }))
     }
 }
 
@@ -85,6 +108,7 @@ fn main() {
             },
             FakePrinter,
         )),
+        Box::new(Claude::new(FakeUsage)),
     ];
     let names: Vec<_> = applets.iter().map(|a| a.id()).collect();
     let mut host = Host::new(applets, Mode::Applets);
