@@ -2,43 +2,182 @@
 //
 // Copyright (C) 2026 G19Screen-Mitwirkende
 
-//! Hauptschleife: Bilder vom Treiber holen und an die G19 senden.
+//! Hauptschleife: zeigt entweder das Bild des virtuellen Monitors oder die
+//! Applets und reagiert auf die Tasten neben dem Display.
 
 use std::{
-    sync::atomic::{AtomicBool, Ordering},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        mpsc, Arc,
+    },
+    thread::JoinHandle,
     time::{Duration, Instant},
 };
 
-use g19_protocol::frame::{Frame, PixelFormat};
+use g19_protocol::{
+    control,
+    frame::{Frame, PixelFormat},
+    keys::Keys,
+};
 use g19_usb::G19;
+use g19screen_applets::{Host, HostEvent, Mode};
 use g19screen_ipc::{windows_shm::SharedFrameReader, FrameData};
 
-use crate::logging::log;
+use crate::{
+    config::{Config, ConfigFile},
+    logging::{data_dir, log},
+};
 
 macro_rules! log {
     ($($t:tt)*) => { log(&format!($($t)*)) };
+}
+
+/// Kleinster Takt der Schleife; bestimmt, wie schnell Tasten wirken.
+const TICK: Duration = Duration::from_millis(30);
+const RETRY: Duration = Duration::from_secs(2);
+const CONFIG_CHECK: Duration = Duration::from_secs(2);
+
+enum KeyMsg {
+    State(Keys),
+    Lost(String),
+}
+
+/// Geöffnete G19 mit Tasten-Thread.
+struct Device {
+    g19: Arc<G19>,
+    has_keys: bool,
+    keys_rx: mpsc::Receiver<KeyMsg>,
+    keys_stop: Arc<AtomicBool>,
+    keys_thread: Option<JoinHandle<()>>,
+    keys_state: Keys,
+}
+
+impl Device {
+    fn open() -> anyhow::Result<Self> {
+        let (g19, has_keys) = match G19::open(true) {
+            Ok(d) => (d, true),
+            Err(e) => {
+                log!("Tasten-Interface nicht verfügbar, nur Anzeige: {e:#}");
+                (G19::open(false)?, false)
+            }
+        };
+        let g19 = Arc::new(g19);
+        let (tx, keys_rx) = mpsc::channel();
+        let keys_stop = Arc::new(AtomicBool::new(false));
+        let keys_thread = has_keys.then(|| {
+            let g19 = Arc::clone(&g19);
+            let stop = Arc::clone(&keys_stop);
+            std::thread::spawn(move || {
+                let result = g19.watch_keys_until(&stop, |k| tx.send(KeyMsg::State(k)).is_ok());
+                if let Err(e) = result {
+                    let _ = tx.send(KeyMsg::Lost(format!("{e:#}")));
+                }
+            })
+        });
+        Ok(Self {
+            g19,
+            has_keys,
+            keys_rx,
+            keys_stop,
+            keys_thread,
+            keys_state: Keys::NONE,
+        })
+    }
+
+    /// Neu gedrückte Tasten seit dem letzten Aufruf. `Err`, wenn der
+    /// Tasten-Thread die Verbindung verloren hat.
+    fn pressed(&mut self) -> Result<Keys, String> {
+        let mut pressed = Keys::NONE;
+        while let Ok(msg) = self.keys_rx.try_recv() {
+            match msg {
+                KeyMsg::State(k) => {
+                    pressed |= Keys(k.0 & !self.keys_state.0);
+                    self.keys_state = k;
+                }
+                KeyMsg::Lost(e) => return Err(e),
+            }
+        }
+        Ok(pressed)
+    }
+
+    fn apply_settings(&self, cfg: &Config, brightness: u8) {
+        if let Err(e) = self.g19.control(&control::lcd_brightness(brightness)) {
+            log!("Helligkeit konnte nicht gesetzt werden: {e:#}");
+        }
+        if let (true, Some([r, g, b])) = (self.has_keys, cfg.tastatur.beleuchtung) {
+            if let Err(e) = self.g19.control(&control::key_backlight(r, g, b)) {
+                log!("Tastenbeleuchtung konnte nicht gesetzt werden: {e:#}");
+            }
+        }
+    }
+}
+
+impl Drop for Device {
+    fn drop(&mut self) {
+        self.keys_stop.store(true, Ordering::Relaxed);
+        if let Some(t) = self.keys_thread.take() {
+            let _ = t.join();
+        }
+    }
 }
 
 /// Läuft, bis `stop` gesetzt wird. Fehler führen nie zum Abbruch: Treiber
 /// und Tastatur werden so lange neu gesucht, bis sie wieder da sind.
 pub fn run_loop(fps: u32, stop: &AtomicBool) {
     let min_interval = Duration::from_secs(1) / fps.max(1);
-    let retry = Duration::from_secs(1);
-
     log("G19Screen-Dienst gestartet.");
 
-    let mut g19: Option<G19> = None;
+    let mut config_file = ConfigFile::new(data_dir().join("config.toml"));
+    let mut cfg = match config_file.load() {
+        Ok(c) => c,
+        Err(e) => {
+            log!("{e:#}. Verwende Standardwerte.");
+            Config::default()
+        }
+    };
+    log!("Einstellungen: {}", config_file.path().display());
+    let mut host = Host::new(cfg.create_applets(log), cfg.anzeige.start.into());
+    let mut brightness = cfg.anzeige.helligkeit;
+    let mut last_config_check = Instant::now();
+
+    let mut device: Option<Device> = None;
     let mut reader: Option<SharedFrameReader> = None;
     let mut buf = FrameData::default();
+    let mut desktop: Option<Frame> = None;
     let mut last_sent = Instant::now() - min_interval;
+    let mut next_device_try = Instant::now();
+    let mut next_driver_try = Instant::now();
     let mut warned_driver = false;
     let mut warned_usb = false;
     let mut frames: u64 = 0;
     let mut stats_since = Instant::now();
 
     while !stop.load(Ordering::Relaxed) {
-        // Verbindung zum Treiber
-        let Some(r) = reader.as_mut() else {
+        let now = Instant::now();
+
+        // Einstellungen neu laden
+        if now - last_config_check >= CONFIG_CHECK {
+            last_config_check = now;
+            if config_file.changed() {
+                match config_file.load() {
+                    Ok(new) => {
+                        log!("Einstellungen neu geladen.");
+                        if new.applets != cfg.applets {
+                            host = Host::new(new.create_applets(log), host.mode());
+                        }
+                        brightness = new.anzeige.helligkeit;
+                        cfg = new;
+                        if let Some(d) = device.as_ref() {
+                            d.apply_settings(&cfg, brightness);
+                        }
+                    }
+                    Err(e) => log!("{e:#}. Die bisherigen Einstellungen bleiben aktiv."),
+                }
+            }
+        }
+
+        // Verbindung zum Treiber (nur für den Desktop nötig)
+        if reader.is_none() && now >= next_driver_try {
             match SharedFrameReader::open() {
                 Ok(r) => {
                     log!("Verbunden mit dem G19Screen-Treiber.");
@@ -50,74 +189,119 @@ pub fn run_loop(fps: u32, stop: &AtomicBool) {
                         log!("Warte auf den G19Screen-Treiber ({e}) …");
                         warned_driver = true;
                     }
-                    std::thread::sleep(retry);
+                    next_driver_try = now + RETRY;
                 }
             }
-            continue;
-        };
+        }
 
         // Verbindung zur Tastatur
-        if g19.is_none() {
-            match G19::open(false) {
+        if device.is_none() {
+            if now < next_device_try {
+                std::thread::sleep(TICK);
+                continue;
+            }
+            match Device::open() {
                 Ok(d) => {
                     log!("G19 verbunden.");
-                    g19 = Some(d);
+                    d.apply_settings(&cfg, brightness);
+                    device = Some(d);
                     warned_usb = false;
+                    // Inhalt sofort neu senden
+                    last_sent = Instant::now() - min_interval;
+                    host.invalidate();
                 }
                 Err(e) => {
                     if !warned_usb {
                         log!("Warte auf die G19: {e:#}");
                         warned_usb = true;
                     }
-                    std::thread::sleep(retry);
+                    next_device_try = now + RETRY;
                     continue;
                 }
             }
         }
+        let Some(dev) = device.as_mut() else { continue };
 
-        if !r.wait_frame(&mut buf, Duration::from_millis(500)) {
-            continue;
-        }
-
-        // Bildrate begrenzen: ältere Bilder werden einfach übersprungen,
-        // gesendet wird immer das neueste.
-        let elapsed = last_sent.elapsed();
-        if elapsed < min_interval {
-            std::thread::sleep(min_interval - elapsed);
-            let mut newer = FrameData::default();
-            if r.wait_frame(&mut newer, Duration::ZERO) {
-                buf = newer;
-            }
-        }
-
-        let frame = match Frame::from_scaled(
-            &buf.pixels,
-            buf.width as usize,
-            buf.height as usize,
-            buf.width as usize * 4,
-            PixelFormat::Bgra8,
-        ) {
-            Ok(f) => f,
+        // Tasten
+        let pressed = match dev.pressed() {
+            Ok(p) => p,
             Err(e) => {
-                log!("Bild {}×{} nicht verwendbar: {e}", buf.width, buf.height);
+                log!("Verbindung zur G19 verloren: {e}");
+                device = None;
                 continue;
             }
         };
-
-        if let Some(dev) = g19.as_ref() {
-            if let Err(e) = dev.send_frame(&frame) {
-                log!("Verbindung zur G19 verloren: {e:#}");
-                g19 = None;
-                continue;
+        let mut resend_desktop = false;
+        if !pressed.is_empty() {
+            match host.handle_keys(pressed) {
+                HostEvent::ModeChanged(Mode::Desktop) => resend_desktop = true,
+                HostEvent::Brightness(delta) => {
+                    brightness = (i16::from(brightness) + i16::from(delta)).clamp(0, 100) as u8;
+                    dev.apply_settings(&cfg, brightness);
+                }
+                HostEvent::ModeChanged(Mode::Applets) | HostEvent::Redraw | HostEvent::None => {}
             }
-            last_sent = Instant::now();
-            frames += 1;
         }
+
+        // Bild bestimmen
+        let frame = match host.mode() {
+            Mode::Applets => {
+                let wait = host.time_until_due(Instant::now());
+                if wait > Duration::ZERO {
+                    std::thread::sleep(wait.min(TICK));
+                    continue;
+                }
+                Some(host.render(chrono::Local::now()))
+            }
+            Mode::Desktop => {
+                let mut fresh = false;
+                if let Some(r) = reader.as_mut() {
+                    fresh = r.wait_frame(&mut buf, TICK);
+                    // Bildrate begrenzen: es wird immer das neueste Bild gesendet.
+                    let elapsed = last_sent.elapsed();
+                    if fresh && elapsed < min_interval {
+                        std::thread::sleep(min_interval - elapsed);
+                        let mut newer = FrameData::default();
+                        if r.wait_frame(&mut newer, Duration::ZERO) {
+                            buf = newer;
+                        }
+                    }
+                } else {
+                    std::thread::sleep(TICK);
+                }
+                if fresh {
+                    match Frame::from_scaled(
+                        &buf.pixels,
+                        buf.width as usize,
+                        buf.height as usize,
+                        buf.width as usize * 4,
+                        PixelFormat::Bgra8,
+                    ) {
+                        Ok(f) => desktop = Some(f),
+                        Err(e) => log!("Bild {}×{} nicht verwendbar: {e}", buf.width, buf.height),
+                    }
+                }
+                if fresh || resend_desktop {
+                    desktop.clone()
+                } else {
+                    None
+                }
+            }
+        };
+
+        let Some(frame) = frame else { continue };
+        if let Err(e) = dev.g19.send_frame(&frame) {
+            log!("Verbindung zur G19 verloren: {e:#}");
+            device = None;
+            continue;
+        }
+        last_sent = Instant::now();
+        frames += 1;
 
         // Statistik nur in der Konsole, damit die Logdatei des Dienstes klein bleibt.
         if crate::logging::is_console() && stats_since.elapsed() >= Duration::from_secs(10) {
             let fps = frames as f64 / stats_since.elapsed().as_secs_f64();
-            log!("{fps:.1} Bilder/s, Quelle {}×{}", buf.width, buf.height);
+            log!("{fps:.1} Bilder/s, Modus {:?}", host.mode());
             frames = 0;
             stats_since = Instant::now();
         }

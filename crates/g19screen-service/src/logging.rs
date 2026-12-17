@@ -51,10 +51,7 @@ pub fn log(msg: &str) {
         let _ = fs::rename(&path, dir.join("service.old.log"));
     }
     if let Ok(mut f) = OpenOptions::new().create(true).append(true).open(&path) {
-        let secs = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_secs())
-            .unwrap_or(0);
-        let _ = writeln!(f, "[{secs}] {msg}");
+        let now = chrono::Local::now().format("%Y-%m-%d %H:%M:%S");
+        let _ = writeln!(f, "[{now}] {msg}");
     }
 }

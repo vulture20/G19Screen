@@ -14,7 +14,10 @@
 //! der WinUSB-Treiber eingetragen sein, z. B. mit Zadig. Unter Linux löst
 //! `nusb` einen eventuell gebundenen Kernel-Treiber automatisch.
 
-use std::time::Duration;
+use std::{
+    sync::atomic::{AtomicBool, Ordering},
+    time::Duration,
+};
 
 use anyhow::{anyhow, bail, Context, Result};
 use g19_protocol::{
@@ -165,6 +168,25 @@ impl G19 {
     /// Läuft, bis `on_change` `false` zurückgibt.
     pub fn watch_keys(
         &self,
+        on_report: impl FnMut(u8, &[u8]),
+        on_change: impl FnMut(Keys) -> bool,
+    ) -> Result<()> {
+        self.watch_keys_inner(None, on_report, on_change)
+    }
+
+    /// Wie [`watch_keys`](Self::watch_keys), endet aber zusätzlich spätestens
+    /// etwa 50 ms nachdem `stop` gesetzt wurde. Für einen eigenen Tasten-Thread.
+    pub fn watch_keys_until(
+        &self,
+        stop: &AtomicBool,
+        on_change: impl FnMut(Keys) -> bool,
+    ) -> Result<()> {
+        self.watch_keys_inner(Some(stop), |_, _| {}, on_change)
+    }
+
+    fn watch_keys_inner(
+        &self,
+        stop: Option<&AtomicBool>,
         mut on_report: impl FnMut(u8, &[u8]),
         mut on_change: impl FnMut(Keys) -> bool,
     ) -> Result<()> {
@@ -185,6 +207,11 @@ impl G19 {
         let poll = Duration::from_millis(20);
 
         loop {
+            if stop.is_some_and(|s| s.load(Ordering::Relaxed)) {
+                g_ep.cancel_all();
+                l_ep.cancel_all();
+                return Ok(());
+            }
             let mut changed = false;
 
             if let Some(c) = g_ep.wait_next_complete(poll) {

@@ -9,6 +9,19 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Hinzugefügt
 
+- Applets: Mit der Menü-Taste schaltet das Display zwischen Desktop und
+  Applets um, mit Links/Rechts wird geblättert. Erste Applets: „Uhr“ und
+  „System“ (CPU gesamt und je Kern, Temperatur, Arbeitsspeicher, Laufzeit).
+- Auf dem Desktop ändern Oben/Unten die Display-Helligkeit.
+- Einstellungsdatei `%ProgramData%\G19Screen\config.toml` für Helligkeit,
+  Startansicht, Tastenbeleuchtung und Applet-Auswahl. Änderungen wirken ohne
+  Neustart. Im Startmenü als „Einstellungen“.
+- Der Dienst liest jetzt auch die Tasten der G19. Fehlt WinUSB für das
+  Tasten-Interface, läuft er wie bisher nur mit Anzeige weiter.
+- Zeitstempel im Dienst-Protokoll in lesbarer Ortszeit.
+- Crate `g19screen-applets` mit Zeichenfläche (tiny-skia), eingebetteter
+  Schrift Inter (OFL-1.1) und Vorschaubildern per `--example preview`.
+
 - Icon und Banner (`assets/`), verwendet in README, Installer und
   Deinstallationseintrag.
 

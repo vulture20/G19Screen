@@ -13,6 +13,10 @@ g19-usb = { path = "../g19-usb" }
 g19screen-ipc = { path = "../g19screen-ipc" }
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+toml = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+g19screen-applets = { path = "../g19screen-applets" }
 
 [target.'cfg(windows)'.dependencies]
 windows-service = "0.8"

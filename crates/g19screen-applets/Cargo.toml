@@ -1,0 +1,18 @@
+[package]
+name = "g19screen-applets"
+description = "Applets für das Display der G19: Zeichenfläche, Schrift und eingebaute Applets"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+g19-protocol = { path = "../g19-protocol" }
+ab_glyph = "0.2"
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+sysinfo = { version = "0.40", default-features = false, features = ["system", "component"] }
+
+[dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }

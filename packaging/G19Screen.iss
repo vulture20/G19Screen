@@ -63,11 +63,12 @@ Name: "winusb"; Description: "WinUSB-Treiber für die G19 einrichten (ersetzt di
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 
 [Dirs]
-Name: "{commonappdata}\G19Screen"
+Name: "{commonappdata}\G19Screen"; Permissions: users-modify
 
 [Icons]
 Name: "{group}\Nach Updates suchen"; Filename: "{app}\g19screen-setup.exe"; Parameters: "update --pause"
 Name: "{group}\Anleitung"; Filename: "{app}\README.md"
+Name: "{group}\Einstellungen"; Filename: "{sys}\notepad.exe"; Parameters: """{commonappdata}\G19Screen\config.toml"""
 Name: "{group}\Dienst-Protokoll"; Filename: "{commonappdata}\G19Screen\service.log"
 Name: "{group}\G19Screen deinstallieren"; Filename: "{uninstallexe}"
 

@@ -18,6 +18,7 @@ G-, M- und L-Tasten können frei belegt werden.
 - [Funktionen und Fahrplan](#funktionen-und-fahrplan)
 - [Voraussetzungen](#voraussetzungen)
 - [Installation](#installation)
+- [Applets und Display-Tasten](#applets-und-display-tasten)
 - [Fehlersuche](#fehlersuche)
 - [Benutzung von g19ctl](#benutzung-von-g19ctl)
 - [Aus dem Quellcode bauen](#aus-dem-quellcode-bauen)
@@ -33,7 +34,7 @@ G-, M- und L-Tasten können frei belegt werden.
 | 1 | Fundament: Protokoll-Bibliothek, Testwerkzeug `g19ctl` (Bilder senden, Tasten lesen, Helligkeit, Beleuchtung), automatischer Build | ✅ fertig |
 | 2 | IddCx-Treiber (UMDF): Das Display erscheint als Monitor in Windows, Hintergrunddienst überträgt das Bild | ✅ fertig (auf echter G19 getestet, ca. 20 Bilder/s) |
 | 3 | Windows-Dienst, Installer mit selbst signiertem Zertifikat und WinUSB-Treiber, Update-Funktion, automatische GitHub-Releases | ✅ fertig |
-| 4 | Tastenbelegung, Umschalten Desktop/Applets, Plugin-Schnittstelle, erste Applets | ⏳ geplant |
+| 4 | Umschalten Desktop/Applets, erste Applets, Einstellungsdatei (4a) · Tastenbelegung (4b) · GPU und OctoPrint (4c) · Plugin-Schnittstelle (4d) | 🚧 in Arbeit |
 
 ## Voraussetzungen
 
@@ -108,6 +109,55 @@ einstecken, damit Windows wieder seinen Standardtreiber verwendet.
 | `C:\Program Files\G19Screen\` | Programme, Treiberpaket, Zertifikat, `install.log` |
 | `C:\ProgramData\G19Screen\service.log` | Protokoll des Dienstes (im Startmenü: *Dienst-Protokoll*) |
 | `C:\ProgramData\G19Screen\uninstall.log` | Protokoll der Deinstallation |
+
+## Applets und Display-Tasten
+
+Neben dem Desktop kann das Display **Applets** zeigen. Umgeschaltet wird mit
+den Tasten rund ums Display:
+
+| Taste | Auf dem Desktop | In den Applets |
+|---|---|---|
+| **Menü** | zu den Applets | zurück zum Desktop |
+| **Links / Rechts** | – | vorheriges / nächstes Applet |
+| **Oben / Unten** | Helligkeit heller / dunkler | an das Applet |
+| **OK** | – | an das Applet (Uhr: Sekunden ein/aus) |
+| **Abbrechen**, **Home** | – | zurück zum Desktop |
+
+Eingebaute Applets:
+
+| Name | Zeigt |
+|---|---|
+| `uhr` | Uhrzeit, Fortschritt der Minute und Datum |
+| `system` | CPU-Last gesamt und je Kern, CPU-Temperatur (falls Windows sie liefert), Arbeitsspeicher, Laufzeit |
+
+<p align="center">
+  <img src="assets/applet-uhr.png" alt="Applet Uhr" width="320">
+  <img src="assets/applet-system.png" alt="Applet System" width="320">
+</p>
+
+Weitere Applets (GPU, OctoPrint) und die freie Belegung der G-Tasten folgen.
+
+### Einstellungen
+
+Die Einstellungen stehen in `C:\ProgramData\G19Screen\config.toml` (im
+Startmenü: **G19Screen → Einstellungen**). Der Dienst legt die Datei beim
+ersten Start mit Erklärungen an und übernimmt Änderungen nach dem Speichern
+innerhalb weniger Sekunden, ohne Neustart.
+
+```toml
+[anzeige]
+helligkeit = 100        # 0 bis 100
+start = "desktop"       # oder "applets"
+
+[tastatur]
+beleuchtung = [255, 255, 255]   # Farbe der Tastenbeleuchtung (Rot, Grün, Blau)
+
+[applets]
+liste = ["uhr", "system"]       # Auswahl und Reihenfolge
+```
+
+Ist die Datei fehlerhaft, bleiben die bisherigen Einstellungen aktiv, und der
+Fehler steht in `service.log`.
 
 ## Fehlersuche
 
@@ -216,7 +266,9 @@ und [LLVM](https://releases.llvm.org/) (für bindgen) benötigt. Paket und
 Installer baut `packaging\build-package.ps1` (braucht zusätzlich
 [Inno Setup 6](https://jrsoftware.org/isinfo.php)), so wie die CI.
 
-Tests laufen ohne angeschlossene Tastatur: `cargo test`.
+Tests laufen ohne angeschlossene Tastatur: `cargo test`. Vorschaubilder der
+Applets (auch unter Linux) erzeugt
+`cargo run -p g19screen-applets --example preview -- <Ordner>`.
 
 ## Projektaufbau
 
@@ -226,6 +278,7 @@ crates/
   g19-usb/            USB-Zugriff auf die G19 (nusb/WinUSB)
   g19ctl/             Kommandozeilen-Testwerkzeug
   g19screen-driver/   IddCx-Treiber (UMDF): meldet den 320×240-Monitor an
+  g19screen-applets/  Applets: Zeichenfläche, Schrift, Umschalten, Uhr und System
   g19screen-ipc/      Bildübergabe Treiber → Dienst über Shared Memory
   g19screen-service/  Hintergrunddienst: Bild vom Treiber holen und an die G19 senden
   g19screen-setup/    Legt das Anzeigegerät an, installiert den Treiber, sucht Updates
@@ -323,6 +376,7 @@ G19Screen steht unter der
 | [g19daemon](https://github.com/mortendynamite/g19daemon) | GPL-3.0-or-later | USB-Protokoll der G19 (Bildformat, Endpunkte, Tasten, Steuerbefehle), in Rust neu umgesetzt |
 | libg19 von James Geboski | GPL-3.0-or-later | 512-Byte-Bildkopf (über g19daemon) |
 | [virtual-display-rs](https://github.com/MolotovCherry/virtual-display-rs) | MIT | Grundlage des IddCx-Treibers: Crates `wdf-umdf-sys` und `wdf-umdf`, Aufbau des Treibers, Teile von Swap-Chain-Verarbeitung, Direct3D und EDID |
+| [Inter](https://github.com/rsms/inter) | OFL-1.1 | Schrift der Applets, unverändert eingebettet |
 
 Beide Lizenzen sind mit der AGPL-3.0 vereinbar: MIT-Code darf mit Lizenzhinweis
 übernommen werden, und die GPL-3.0 erlaubt in Abschnitt 13 die Kombination mit
