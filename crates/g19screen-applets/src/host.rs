@@ -113,6 +113,18 @@ impl Host {
         self.applets.get(self.current).map(|a| a.id())
     }
 
+    /// Zeigt das Applet mit dieser Kennung, falls vorhanden.
+    pub fn show(&mut self, id: &str) -> bool {
+        let Some(i) = self.applets.iter().position(|a| a.id() == id) else {
+            return false;
+        };
+        if i != self.current {
+            let delta = i as isize - self.current as isize;
+            self.switch(delta);
+        }
+        true
+    }
+
     fn set_mode(&mut self, mode: Mode) -> HostEvent {
         if self.mode == mode || (mode == Mode::Applets && self.applets.is_empty()) {
             return HostEvent::None;
@@ -375,6 +387,15 @@ mod tests {
         h.poll(start + Duration::from_secs(5));
         assert_eq!(h.current_id(), Some("a"));
         h.poll(start + Duration::from_secs(11));
+        assert_eq!(h.current_id(), Some("b"));
+    }
+
+    #[test]
+    fn show_by_id() {
+        let mut h = host();
+        assert!(h.show("b"));
+        assert_eq!(h.current_id(), Some("b"));
+        assert!(!h.show("gibtsnicht"));
         assert_eq!(h.current_id(), Some("b"));
     }
 

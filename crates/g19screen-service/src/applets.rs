@@ -26,13 +26,21 @@ pub fn build_host(cfg: &Config, mode: Mode, warn: impl Fn(&str)) -> Host {
     host
 }
 
+/// Muss der Applet-Rahmen nach geänderten Einstellungen neu gebaut werden?
+pub fn needs_rebuild(old: &Config, new: &Config) -> bool {
+    old.applets != new.applets || old.applet != new.applet
+}
+
 /// Erzeugt die Applets in der eingestellten Reihenfolge. Unbekannte Namen
 /// werden mit einer Meldung übersprungen.
 pub fn create(cfg: &Config, warn: impl Fn(&str)) -> Vec<Box<dyn Applet>> {
     cfg.applets
         .active()
         .filter_map(|id| {
-            let applet = applets::create(&id.to_lowercase());
+            let id = id.to_lowercase();
+            let applet = cfg
+                .applet_settings(&id)
+                .and_then(|s| applets::create(&id, &s));
             if applet.is_none() {
                 warn(&format!(
                     "Unbekanntes Applet „{id}“ in config.toml (verfügbar: {})",

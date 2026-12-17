@@ -120,6 +120,8 @@ pub struct App {
     pub updater: update::Updater,
     /// Ausgewähltes Applet in „Hinzufügen“.
     pub add_choice: Option<&'static str>,
+    /// Applet, dessen Einstellungen gerade offen sind.
+    pub applet_dialog: Option<&'static str>,
 }
 
 impl App {
@@ -160,6 +162,7 @@ impl App {
             status,
             updater: update::Updater::default(),
             add_choice: None,
+            applet_dialog: None,
         }
     }
 
@@ -248,5 +251,9 @@ impl eframe::App for App {
                 Tab::Info => pages::info(ui),
             }
         });
+        if self.tab == Tab::Applets {
+            let ctx = ui.ctx().clone();
+            pages::applet_settings(self, &ctx);
+        }
     }
 }

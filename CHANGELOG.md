@@ -7,8 +7,14 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [0.2.0] - 2026-12-17
+
 ### Hinzugefügt
 
+- Einstellungen je Applet: Knopf „Einstellungen“ neben jedem Applet im
+  Einstellungsfenster, gespeichert in `[applet.<name>]` in der config.toml.
+  Uhr: Sekundenbalken und Datumsformat (lang, kurz, aus). System: Balken je
+  CPU-Kern. Änderungen wirken ohne Neustart, das angezeigte Applet bleibt.
 - Applets: Das Display zeigt wahlweise den Desktop oder Applets. Erste
   Applets: „Uhr“ und „System“ (CPU gesamt und je Kern, Temperatur,
   Arbeitsspeicher, Laufzeit). Auf Wunsch wechseln sie automatisch.
@@ -95,5 +101,6 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 - `THIRD_PARTY_NOTICES.md`, Abschnitt „Credits und Fremdprojekte“ in der
   README sowie SPDX- und Herkunftshinweise in allen Quelldateien.
 
-[Unveröffentlicht]: https://github.com/vulture20/G19Screen/compare/v0.1.0...HEAD
+[Unveröffentlicht]: https://github.com/vulture20/G19Screen/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/vulture20/G19Screen/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/vulture20/G19Screen/releases/tag/v0.1.0

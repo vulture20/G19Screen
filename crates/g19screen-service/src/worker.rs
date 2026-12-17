@@ -237,8 +237,13 @@ pub fn run_loop(fps: u32, stop: &AtomicBool) {
                 match config_file.load() {
                     Ok(new) => {
                         log!("Einstellungen neu geladen.");
-                        if new.applets != cfg.applets {
+                        if applets::needs_rebuild(&cfg, &new) {
+                            // beim angezeigten Applet bleiben, wenn es noch da ist
+                            let shown = host.current_id();
                             host = applets::build_host(&new, host.mode(), log);
+                            if let Some(id) = shown {
+                                host.show(id);
+                            }
                         }
                         cfg = new;
                         if let Some(d) = device.as_ref() {

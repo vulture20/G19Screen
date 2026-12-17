@@ -9,6 +9,7 @@ authors.workspace = true
 
 [dependencies]
 g19-protocol = { path = "../g19-protocol" }
+g19screen-config = { path = "../g19screen-config" }
 ab_glyph = "0.2"
 tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
