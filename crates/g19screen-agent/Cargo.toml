@@ -12,6 +12,9 @@ anyhow = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 g19screen-config = { path = "../g19screen-config" }
 g19screen-ipc = { path = "../g19screen-ipc" }
+g19screen-update = { path = "../g19screen-update" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = [

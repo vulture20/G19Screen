@@ -11,6 +11,7 @@
 
 pub mod action;
 pub mod catalog;
+pub mod usage;
 
 use std::{
     collections::BTreeMap,
@@ -52,7 +53,7 @@ helligkeit = 100
 
 [applets]
 # Hinzugefügte Applets in Anzeigereihenfolge. Verfügbar: "uhr", "system", "gpu",
-# "octoprint"
+# "octoprint", "claude"
 liste = ["uhr", "system", "gpu"]
 
 # Applets aus der Liste, die gerade ausgeschaltet sind.

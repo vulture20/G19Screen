@@ -7,6 +7,8 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [0.3.0] - 2026-12-17
+
 ### Hinzugefügt
 
 - Applet „GPU“: Name, Last mit Verlauf der letzten Minute und Grafikspeicher
@@ -19,6 +21,12 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
   oder https), API-Schlüssel, Abfrageabstand und, für selbst signierte
   Zertifikate, „Zertifikat nicht prüfen“ in den Applet-Einstellungen. Fragt
   nur ab, solange es zu sehen ist, in einem eigenen Thread.
+- Applet „Claude“: Auslastung des Claude-Abos im 5-Stunden-Fenster und in der
+  Woche (bei Bedarf auch Opus) mit Zeitpunkt des Zurücksetzens. Abgefragt vom
+  Tasten-Helfer mit der Anmeldung von Claude Code über den inoffiziellen
+  Endpunkt, den auch `/usage` nutzt; der Dienst liest nur die Prozentwerte aus
+  `%ProgramData%\G19Screen\claude-nutzung.json`. Abfrageabstand einstellbar
+  (Standard 5 Minuten).
 
 ## [0.2.0] - 2026-12-17
 
@@ -114,6 +122,7 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 - `THIRD_PARTY_NOTICES.md`, Abschnitt „Credits und Fremdprojekte“ in der
   README sowie SPDX- und Herkunftshinweise in allen Quelldateien.
 
-[Unveröffentlicht]: https://github.com/vulture20/G19Screen/compare/v0.2.0...HEAD
+[Unveröffentlicht]: https://github.com/vulture20/G19Screen/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/vulture20/G19Screen/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/vulture20/G19Screen/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/vulture20/G19Screen/releases/tag/v0.1.0
