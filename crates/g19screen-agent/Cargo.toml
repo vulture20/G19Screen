@@ -1,0 +1,21 @@
+[package]
+name = "g19screen-agent"
+description = "Tasten-Helfer: führt die Belegung der G-Tasten in der Windows-Sitzung aus"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+anyhow = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+g19screen-config = { path = "../g19screen-config" }
+g19screen-ipc = { path = "../g19screen-ipc" }
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }

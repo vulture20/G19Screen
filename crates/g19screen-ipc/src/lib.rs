@@ -302,6 +302,9 @@ impl FrameReader {
 }
 
 #[cfg(windows)]
+pub mod key_pipe;
+pub mod keys;
+#[cfg(windows)]
 pub mod windows_shm;
 
 #[cfg(test)]

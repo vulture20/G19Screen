@@ -21,7 +21,9 @@ use g19_protocol::{
 };
 use g19_usb::G19;
 use g19screen_applets::{Host, HostEvent, Mode};
-use g19screen_ipc::{windows_shm::SharedFrameReader, FrameData};
+use g19screen_ipc::{
+    key_pipe::KeyEventServer, keys::KeyEvent, windows_shm::SharedFrameReader, FrameData,
+};
 
 use g19screen_config::{Config, ConfigFile};
 
@@ -83,20 +85,31 @@ impl Device {
         })
     }
 
-    /// Neu gedrückte Tasten seit dem letzten Aufruf. `Err`, wenn der
-    /// Tasten-Thread die Verbindung verloren hat.
-    fn pressed(&mut self) -> Result<Keys, String> {
-        let mut pressed = Keys::NONE;
+    /// Seit dem letzten Aufruf gedrückte und losgelassene Tasten. `Err`,
+    /// wenn der Tasten-Thread die Verbindung verloren hat.
+    fn key_changes(&mut self) -> Result<(Keys, Keys), String> {
+        let (mut pressed, mut released) = (Keys::NONE, Keys::NONE);
         while let Ok(msg) = self.keys_rx.try_recv() {
             match msg {
                 KeyMsg::State(k) => {
                     pressed |= Keys(k.0 & !self.keys_state.0);
+                    released |= Keys(!k.0 & self.keys_state.0);
                     self.keys_state = k;
                 }
                 KeyMsg::Lost(e) => return Err(e),
             }
         }
-        Ok(pressed)
+        Ok((pressed, released))
+    }
+
+    fn show_profile(&self, profile: u8) {
+        if !self.has_keys {
+            return;
+        }
+        let req = control::mkey_leds(profile == 1, profile == 2, profile == 3, false);
+        if let Err(e) = self.g19.control(&req) {
+            log!("M-LEDs konnten nicht gesetzt werden: {e:#}");
+        }
     }
 
     fn apply_settings(&self, cfg: &Config, brightness: u8) {
@@ -116,6 +129,56 @@ impl Drop for Device {
         self.keys_stop.store(true, Ordering::Relaxed);
         if let Some(t) = self.keys_thread.take() {
             let _ = t.join();
+        }
+    }
+}
+
+const G_KEYS: [Keys; 12] = [
+    Keys::G1,
+    Keys::G2,
+    Keys::G3,
+    Keys::G4,
+    Keys::G5,
+    Keys::G6,
+    Keys::G7,
+    Keys::G8,
+    Keys::G9,
+    Keys::G10,
+    Keys::G11,
+    Keys::G12,
+];
+
+/// Meldet G-Tasten an den Tasten-Helfer und wertet M1–M3 aus.
+fn forward_gkeys(
+    dev: &Device,
+    server: Option<&KeyEventServer>,
+    profile: &mut u8,
+    pressed: Keys,
+    released: Keys,
+) {
+    for (m, key) in [(1, Keys::M1), (2, Keys::M2), (3, Keys::M3)] {
+        if pressed.contains(key) && *profile != m {
+            *profile = m;
+            dev.show_profile(m);
+            if let Some(s) = server {
+                s.send(KeyEvent::Profile(m));
+            }
+        }
+    }
+    let Some(server) = server else { return };
+    for (i, key) in G_KEYS.iter().enumerate() {
+        let n = i as u8 + 1;
+        if pressed.contains(*key) {
+            server.send(KeyEvent::Down {
+                key: n,
+                profile: *profile,
+            });
+        }
+        if released.contains(*key) {
+            server.send(KeyEvent::Up {
+                key: n,
+                profile: *profile,
+            });
         }
     }
 }
@@ -140,6 +203,14 @@ pub fn run_loop(fps: u32, stop: &AtomicBool) {
     log!("Einstellungen: {}", config_file.path().display());
     let mut host = Host::new(applets::create(&cfg, log), applets::start_mode(&cfg));
     let mut brightness = cfg.anzeige.helligkeit;
+    let mut profile: u8 = 1;
+    let key_server = match KeyEventServer::start() {
+        Ok(s) => Some(s),
+        Err(e) => {
+            log!("Tastenereignisse können nicht weitergegeben werden: {e}");
+            None
+        }
+    };
     let mut last_config_check = Instant::now();
 
     let mut device: Option<Device> = None;
@@ -206,6 +277,7 @@ pub fn run_loop(fps: u32, stop: &AtomicBool) {
                 Ok(d) => {
                     log!("G19 verbunden.");
                     d.apply_settings(&cfg, brightness);
+                    d.show_profile(profile);
                     device = Some(d);
                     warned_usb = false;
                     // Inhalt sofort neu senden
@@ -225,7 +297,7 @@ pub fn run_loop(fps: u32, stop: &AtomicBool) {
         let Some(dev) = device.as_mut() else { continue };
 
         // Tasten
-        let pressed = match dev.pressed() {
+        let (pressed, released) = match dev.key_changes() {
             Ok(p) => p,
             Err(e) => {
                 log!("Verbindung zur G19 verloren: {e}");
@@ -233,6 +305,8 @@ pub fn run_loop(fps: u32, stop: &AtomicBool) {
                 continue;
             }
         };
+        forward_gkeys(dev, key_server.as_ref(), &mut profile, pressed, released);
+        let pressed = Keys(pressed.0 & Keys::L_MASK.0);
         let mut resend_desktop = false;
         if !pressed.is_empty() {
             match host.handle_keys(pressed) {

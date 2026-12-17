@@ -92,10 +92,10 @@ impl Drop for View {
 }
 
 /// Sicherheitsbeschreibung aus einem SDDL-Text, wird beim Drop freigegeben.
-struct SecurityDescriptor(PSECURITY_DESCRIPTOR);
+pub(crate) struct SecurityDescriptor(PSECURITY_DESCRIPTOR);
 
 impl SecurityDescriptor {
-    fn from_sddl(sddl: &str) -> Result<Self, Error> {
+    pub(crate) fn from_sddl(sddl: &str) -> Result<Self, Error> {
         let mut sd = PSECURITY_DESCRIPTOR::default();
         // SAFETY: gültiger, nullterminierter String; Ausgabe wird mit LocalFree freigegeben.
         unsafe {
@@ -109,7 +109,7 @@ impl SecurityDescriptor {
         Ok(Self(sd))
     }
 
-    fn attributes(&self) -> SECURITY_ATTRIBUTES {
+    pub(crate) fn attributes(&self) -> SECURITY_ATTRIBUTES {
         SECURITY_ATTRIBUTES {
             nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
             lpSecurityDescriptor: self.0 .0,
@@ -117,6 +117,10 @@ impl SecurityDescriptor {
         }
     }
 }
+
+// SAFETY: Die Beschreibung wird nach dem Anlegen nur noch gelesen und
+// gehört allein diesem Wert.
+unsafe impl Send for SecurityDescriptor {}
 
 impl Drop for SecurityDescriptor {
     fn drop(&mut self) {
