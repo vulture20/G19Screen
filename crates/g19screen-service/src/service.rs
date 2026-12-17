@@ -110,9 +110,19 @@ pub fn install() -> Result<()> {
         account_name: None, // LocalSystem
         account_password: None,
     };
-    let service = manager
-        .create_service(&info, ServiceAccess::CHANGE_CONFIG | ServiceAccess::START)
-        .context("Dienst konnte nicht eingetragen werden")?;
+    // Ein gerade gelöschter Dienst verschwindet erst, wenn alle Handles zu
+    // sind; bis dahin meldet Windows „zum Löschen markiert“.
+    let mut attempt = 0;
+    let service = loop {
+        match manager.create_service(&info, ServiceAccess::CHANGE_CONFIG | ServiceAccess::START) {
+            Ok(service) => break service,
+            Err(_) if attempt < 50 => {
+                attempt += 1;
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            Err(e) => return Err(e).context("Dienst konnte nicht eingetragen werden"),
+        }
+    };
     service.set_description(DESCRIPTION)?;
     service
         .start(&[] as &[&OsStr])

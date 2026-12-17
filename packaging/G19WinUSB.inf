@@ -1,0 +1,44 @@
+;
+; G19WinUSB.inf - WinUSB fuer das Display- und Tasten-Interface der Logitech G19
+;
+; Copyright (C) 2026 G19Screen contributors
+; SPDX-License-Identifier: AGPL-3.0-or-later
+;
+; Ersetzt die manuelle Einrichtung mit Zadig. Die normale Tastatur
+; (046D:C228) bleibt unberuehrt.
+;
+
+[Version]
+Signature   = "$Windows NT$"
+Class       = USBDevice
+ClassGuid   = {88BAE032-5A81-49f0-BC3D-A4FF138216D6}
+Provider    = %ManufacturerName%
+CatalogFile = G19WinUSB.cat
+DriverVer   = 01/01/2026,0.1.0.0
+PnpLockdown = 1
+
+[Manufacturer]
+%ManufacturerName% = Standard,NTamd64
+
+[Standard.NTamd64]
+%LcdDesc%  = G19_Install, USB\VID_046D&PID_C229&MI_00
+%KeysDesc% = G19_Install, USB\VID_046D&PID_C229&MI_01
+
+[G19_Install]
+Include = winusb.inf
+Needs   = WINUSB.NT
+
+[G19_Install.Services]
+Include = winusb.inf
+Needs   = WINUSB.NT.Services
+
+[G19_Install.HW]
+AddReg = G19_AddReg
+
+[G19_AddReg]
+HKR,,DeviceInterfaceGUIDs,0x10000,"{7A1D2F0B-3C51-4E6A-9F12-6B9C0E5D19A0}"
+
+[Strings]
+ManufacturerName = "G19Screen"
+LcdDesc          = "Logitech G19 Display (G19Screen, WinUSB)"
+KeysDesc         = "Logitech G19 Tasten (G19Screen, WinUSB)"

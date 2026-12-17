@@ -21,7 +21,7 @@ const HARDWARE_ID: &str = "Root\\G19ScreenDriver";
 #[command(
     name = "g19screen-setup",
     version,
-    about = "Installiert oder entfernt den G19Screen-Treiber (als Administrator ausführen)"
+    about = "Installiert, entfernt oder aktualisiert G19Screen"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -38,25 +38,58 @@ enum Command {
     },
     /// Alle G19Screen-Geräte entfernen
     Uninstall,
+    /// Nach einer neuen Version suchen und sie installieren
+    Update {
+        /// Nur nachsehen, nichts herunterladen
+        #[arg(long)]
+        check: bool,
+        /// Ohne Rückfrage herunterladen und den Installer starten
+        #[arg(short, long)]
+        yes: bool,
+        /// Am Ende auf die Eingabetaste warten (für die Startmenü-Verknüpfung)
+        #[arg(long, hide = true)]
+        pause: bool,
+    },
 }
 
+mod update;
+
 fn main() {
-    if let Err(e) = run(Cli::parse()) {
+    let cli = Cli::parse();
+    let mut pause_at_end = false;
+    let result = match cli.command {
+        Command::Update { check, yes, pause } => {
+            pause_at_end = pause;
+            update::run(update::Options {
+                check_only: check,
+                yes,
+            })
+        }
+        command => run(command),
+    };
+    if let Err(e) = &result {
         eprintln!("Fehler: {e:#}");
+    }
+    if pause_at_end {
+        println!("\nWeiter mit der Eingabetaste …");
+        let _ = std::io::stdin().read_line(&mut String::new());
+    }
+    if result.is_err() {
         std::process::exit(1);
     }
 }
 
 #[cfg(not(windows))]
-fn run(_cli: Cli) -> Result<()> {
+fn run(_command: Command) -> Result<()> {
     anyhow::bail!("g19screen-setup läuft nur unter Windows")
 }
 
 #[cfg(windows)]
-fn run(cli: Cli) -> Result<()> {
-    match cli.command {
+fn run(command: Command) -> Result<()> {
+    match command {
         Command::Install { inf } => win::install(&inf),
         Command::Uninstall => win::uninstall(),
+        Command::Update { .. } => unreachable!("wird in main behandelt"),
     }
 }
 
