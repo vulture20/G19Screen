@@ -194,12 +194,20 @@ Mitgelieferte Plugins:
 
 | Name | Zeigt | Einstellungen |
 |---|---|---|
+| Abfahrten | die nächsten Abfahrten an einer Haltestelle mit Linie, Ziel, Gleis (Gleiswechsel hervorgehoben), Abfahrt in Minuten und Verspätung; Ausfälle werden markiert. **Hoch/Runter** wechselt zwischen mehreren Haltestellen. Daten von [Transitous](https://transitous.org/sources/) | Haltestellen (mit Semikolon getrennt), Fußweg (blendet Unerreichbares aus), Abfrageabstand |
 | Home Assistant | Zustände gewählter Entitäten (Lampen mit Helligkeit, Schalter, Sensoren mit Einheit, Rollläden, Anwesenheit …); **Hoch/Runter** wählt, **OK** schaltet Lampen, Schalter, Rollläden usw. oder löst Szenen, Skripte und Knöpfe aus. Schlösser werden bewusst nicht geschaltet | Adresse, Zugriffstoken, Entitäten, Abfrageabstand, Zertifikatsprüfung |
 | Jetzt läuft | Titel, Interpret, Album und Cover der laufenden Wiedergabe mit Fortschritt; funktioniert mit allen Programmen, die Windows ihre Wiedergabe melden (Spotify, Browser, Medienwiedergabe, VLC …). **OK** pausiert, **Links/Rechts** springt zum vorigen/nächsten Titel, **Hoch/Runter** wechselt bei mehreren Programmen | Cover ein/aus, Steuerung mit den Tasten ein/aus |
 | Netzwerk | Empfangen und Senden mit Verlauf der letzten Minute, Ping mit Laufzeit, lokale und auf Wunsch öffentliche IP-Adresse; **OK** wechselt den Verlauf zwischen Empfangen und Senden | Adapter (leer: der mit dem meisten Verkehr), Bit/s oder Byte/s, Ping-Ziel, öffentliche IP ein/aus (fragt dann alle 10 Minuten api.ipify.org) |
 | Termine | die nächsten Termine nach Tagen, laufende mit Endzeit, bald beginnende hervorgehoben; mehrere Kalender in eigenen Farben. Versteht Wiederholungen, Ausnahmen, verschobene Einzeltermine und ganztägige Termine. **Hoch/Runter** blättert | Kalender-Adressen (ICS, auch `webcal://`, oder Pfad zu einer `.ics`-Datei), Zeitraum in Tagen, Abrufabstand |
 | Timer | Countdown, Stoppuhr mit Zwischenzeiten und Pomodoro (Arbeiten, kurze und lange Pause). Läuft etwas ab, blinkt die Tastenbeleuchtung und das Applet kommt nach vorn. **Links/Rechts** wechselt die Betriebsart, **OK** startet und hält an, **Hoch/Runter** stellt die Countdown-Dauer, **Runter** setzt im angehaltenen Zustand zurück | Countdown-Vorgabe, Pomodoro-Zeiten, Automatik, Alarmfarbe und -dauer, Applet bei Alarm zeigen |
 | Wetter | aktuelles Wetter mit Symbol, Temperatur, gefühlter Temperatur, Wind und Luftfeuchte, dazu die nächsten Stunden; **OK** wechselt zur Vorhersage der nächsten Tage. Daten von [Open-Meteo](https://open-meteo.com/), ohne Anmeldung | Ort, Grad Celsius oder Fahrenheit, Abrufabstand (Standard 15 Minuten) |
+
+**Abfahrten:** Die Daten kommen von [Transitous](https://transitous.org),
+einem freien, gemeinschaftlich betriebenen Auskunftsdienst auf Basis offener
+Fahrplandaten (Quellen: [transitous.org/sources](https://transitous.org/sources/)).
+Er darf nur nichtkommerziell genutzt werden. Abgefragt wird nur, solange das
+Applet zu sehen ist. Echtzeitdaten gibt es, wo die Verkehrsunternehmen sie
+liefern.
 
 **Termine einrichten:** Du brauchst die Adresse deines Kalenders im
 iCalendar-Format. Bei Google Kalender steht sie unter *Einstellungen → dein
@@ -222,6 +230,7 @@ Plugin aufgebaut ist, steht mit Beispiel in der
 installiere nur Plugins, denen du vertraust.
 
 <p align="center">
+  <img src="assets/applet-abfahrten.png" alt="Plugin Abfahrten" width="320">
   <img src="assets/applet-home-assistant.png" alt="Plugin Home Assistant" width="320">
   <img src="assets/applet-jetzt-laeuft.png" alt="Plugin Jetzt läuft" width="320">
   <img src="assets/applet-netzwerk.png" alt="Plugin Netzwerk" width="320">
@@ -407,6 +416,7 @@ crates/
   wdf-umdf-sys/       Rust-Bindings für UMDF und IddCx (aus virtual-display-rs)
   wdf-umdf/           Sichere Hüllen um diese Bindings (aus virtual-display-rs)
 plugins/
+  abfahrten/          Plugin Abfahrten (Transitous)
   home-assistant/     Plugin Home Assistant (REST-Schnittstelle)
   jetzt-laeuft/       Plugin Jetzt läuft (Windows-Medientasten-Schnittstelle)
   netzwerk/           Plugin Netzwerk (Durchsatz, Ping, IP)

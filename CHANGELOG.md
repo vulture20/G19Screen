@@ -15,6 +15,10 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 - Plugin „Timer“ (mitgeliefert): Countdown, Stoppuhr mit Zwischenzeiten und
   Pomodoro. Bei Ablauf blinkt die Tastenbeleuchtung in der eingestellten
   Farbe und das Applet kommt nach vorn; jede Taste beendet den Alarm.
+- Plugin „Abfahrten“ (mitgeliefert): die nächsten Abfahrten an einer oder
+  mehreren Haltestellen mit Linie, Ziel, Gleis, Verspätung und Ausfällen.
+  Daten von Transitous; optionaler Fußweg blendet nicht mehr erreichbare
+  Abfahrten aus.
 
 ## [0.5.0] - 2026-12-17
 
