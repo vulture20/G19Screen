@@ -204,6 +204,7 @@ fn screen(t: &Track, cover: Option<&str>, index: usize, count: usize, controls: 
     Screen {
         titel: "Jetzt läuft".into(),
         inhalt,
+        ..Default::default()
     }
 }
 
@@ -223,6 +224,7 @@ fn message(lines: &[&str]) -> Screen {
     Screen {
         titel: "Jetzt läuft".into(),
         inhalt,
+        ..Default::default()
     }
 }
 

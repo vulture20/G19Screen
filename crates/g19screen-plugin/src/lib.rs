@@ -82,6 +82,13 @@ pub struct Screen {
     /// Elemente von oben nach unten.
     #[serde(default)]
     pub inhalt: Vec<Element>,
+    /// Farbe der Tastenbeleuchtung (z. B. für einen Alarm), solange gesetzt.
+    /// Gilt nur 5 Sekunden ab dem Senden; zum Halten erneut senden.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub beleuchtung: Option<Colour>,
+    /// Das Applet nach vorn holen, auch wenn gerade der Desktop zu sehen ist.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub zeigen: bool,
 }
 
 /// Farbe: `"text"`, `"grau"`, `"akzent"`, `"akzent2"`, `"warnung"`,

@@ -205,6 +205,7 @@ fn screen(
             n => format!("Termine · {n} Termine"),
         },
         inhalt,
+        ..Default::default()
     }
 }
 
@@ -224,6 +225,7 @@ fn message(lines: &[&str]) -> Screen {
     Screen {
         titel: "Termine".into(),
         inhalt,
+        ..Default::default()
     }
 }
 

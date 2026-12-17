@@ -38,6 +38,8 @@ macro_rules! log {
 
 /// Kleinster Takt der Schleife; bestimmt, wie schnell Tasten wirken.
 const TICK: Duration = Duration::from_millis(30);
+/// So oft werden die Applets nach ihren Wünschen gefragt.
+const SIGNALS: Duration = Duration::from_millis(200);
 const RETRY: Duration = Duration::from_secs(2);
 const CONFIG_CHECK: Duration = Duration::from_secs(2);
 
@@ -115,14 +117,28 @@ impl Device {
         }
     }
 
-    fn apply_settings(&self, cfg: &Config) {
+    /// `light`: Farbe, die ein Applet gerade für die Tastenbeleuchtung wünscht.
+    fn apply_settings(&self, cfg: &Config, light: Option<[u8; 3]>) {
         if let Err(e) = self
             .g19
             .control(&control::lcd_brightness(cfg.anzeige.helligkeit))
         {
             log!("Helligkeit konnte nicht gesetzt werden: {e:#}");
         }
-        if let (true, Some([r, g, b])) = (self.has_keys, cfg.tastatur.effective_color()) {
+        self.apply_backlight(cfg, light, false);
+    }
+
+    /// Setzt die Tastenbeleuchtung: Wunsch eines Applets, sonst die
+    /// eingestellte Farbe. `restore`: auch ohne eingestellte Farbe etwas
+    /// setzen (nach einem Wunsch eines Applets), dann Weiß.
+    fn apply_backlight(&self, cfg: &Config, light: Option<[u8; 3]>, restore: bool) {
+        if !self.has_keys {
+            return;
+        }
+        let colour = light
+            .or(cfg.tastatur.effective_color())
+            .or(restore.then_some([255, 255, 255]));
+        if let Some([r, g, b]) = colour {
             if let Err(e) = self.g19.control(&control::key_backlight(r, g, b)) {
                 log!("Tastenbeleuchtung konnte nicht gesetzt werden: {e:#}");
             }
@@ -229,6 +245,9 @@ pub fn run_loop(fps: u32, stop: &AtomicBool) {
     };
     let mut host = applets::build_host(&cfg, applets::start_mode(&cfg), log, notify);
     let mut last_config_check = Instant::now();
+    // Wünsche der Applets (Tastenbeleuchtung, nach vorn holen)
+    let mut light: Option<[u8; 3]> = None;
+    let mut next_signals = Instant::now();
 
     let mut device: Option<Device> = None;
     let mut reader: Option<SharedFrameReader> = None;
@@ -262,7 +281,7 @@ pub fn run_loop(fps: u32, stop: &AtomicBool) {
                         }
                         cfg = new;
                         if let Some(d) = device.as_ref() {
-                            d.apply_settings(&cfg);
+                            d.apply_settings(&cfg, light);
                         }
                     }
                     Err(e) => log!("{e:#}. Die bisherigen Einstellungen bleiben aktiv."),
@@ -297,7 +316,7 @@ pub fn run_loop(fps: u32, stop: &AtomicBool) {
             match Device::open() {
                 Ok(d) => {
                     log!("G19 verbunden.");
-                    d.apply_settings(&cfg);
+                    d.apply_settings(&cfg, light);
                     d.show_profile(profile);
                     device = Some(d);
                     warned_usb = false;
@@ -338,6 +357,18 @@ pub fn run_loop(fps: u32, stop: &AtomicBool) {
                     }
                 }
                 HostEvent::ModeChanged(Mode::Applets) | HostEvent::Redraw | HostEvent::None => {}
+            }
+        }
+
+        // Wünsche der Applets
+        if now >= next_signals {
+            next_signals = now + SIGNALS;
+            // Ein Applet, das nach vorn will, schaltet auf die Applets um;
+            // der Rahmen zeichnet dann von selbst neu.
+            let (wanted, _) = host.signals();
+            if wanted != light {
+                dev.apply_backlight(&cfg, wanted, light.is_some());
+                light = wanted;
             }
         }
 

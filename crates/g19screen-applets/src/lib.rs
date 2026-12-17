@@ -15,6 +15,6 @@ pub mod canvas;
 pub mod host;
 pub mod theme;
 
-pub use applet::{Applet, AppletKey, Area};
+pub use applet::{Applet, AppletKey, Area, Signals};
 pub use canvas::Canvas;
 pub use host::{Host, HostEvent, Mode};
