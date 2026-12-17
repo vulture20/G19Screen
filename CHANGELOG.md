@@ -7,6 +7,8 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [0.3.0] - 2026-12-17
+
 ### Hinzugefügt
 
 - Applet „GPU“: Name, Last mit Verlauf der letzten Minute und Grafikspeicher
@@ -120,6 +122,7 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 - `THIRD_PARTY_NOTICES.md`, Abschnitt „Credits und Fremdprojekte“ in der
   README sowie SPDX- und Herkunftshinweise in allen Quelldateien.
 
-[Unveröffentlicht]: https://github.com/vulture20/G19Screen/compare/v0.2.0...HEAD
+[Unveröffentlicht]: https://github.com/vulture20/G19Screen/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/vulture20/G19Screen/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/vulture20/G19Screen/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/vulture20/G19Screen/releases/tag/v0.1.0

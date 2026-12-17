@@ -1004,11 +1004,11 @@ dependencies = [
 
 [[package]]
 name = "g19-protocol"
-version = "0.2.0"
+version = "0.3.0"
 
 [[package]]
 name = "g19-usb"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "g19-protocol",
@@ -1017,7 +1017,7 @@ dependencies = [
 
 [[package]]
 name = "g19ctl"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1029,7 +1029,7 @@ dependencies = [
 
 [[package]]
 name = "g19screen-agent"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1043,7 +1043,7 @@ dependencies = [
 
 [[package]]
 name = "g19screen-applets"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "ab_glyph",
  "chrono",
@@ -1062,7 +1062,7 @@ dependencies = [
 
 [[package]]
 name = "g19screen-config"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -1073,7 +1073,7 @@ dependencies = [
 
 [[package]]
 name = "g19screen-driver"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "g19screen-ipc",
  "log",
@@ -1085,14 +1085,14 @@ dependencies = [
 
 [[package]]
 name = "g19screen-ipc"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "windows 0.58.0",
 ]
 
 [[package]]
 name = "g19screen-service"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1107,7 +1107,7 @@ dependencies = [
 
 [[package]]
 name = "g19screen-settings"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "eframe",
  "g19screen-config",
@@ -1119,7 +1119,7 @@ dependencies = [
 
 [[package]]
 name = "g19screen-setup"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1129,7 +1129,7 @@ dependencies = [
 
 [[package]]
 name = "g19screen-update"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "rustls",

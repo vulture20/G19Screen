@@ -402,6 +402,11 @@ Zertifikat auskommen.
 Ohne diese Secrets signiert die CI mit einem kurzlebigen Testzertifikat und
 verweigert Veröffentlichungen.
 
+**Versionsnummern:** Die zweite Stelle steigt bei neuen Funktionen oder
+geänderter Bedienung (0.2.0 → 0.3.0), die dritte bei Fehlerbehebungen und
+kleinsten Änderungen (0.3.0 → 0.3.1). Jeder Pull Request, der ins nächste
+Release soll, erhöht die Version selbst.
+
 **Für jede Version:**
 
 1. Version in `Cargo.toml` (`[workspace.package] version`) erhöhen.
