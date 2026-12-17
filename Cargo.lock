@@ -1048,8 +1048,11 @@ dependencies = [
  "g19screen-config",
  "image",
  "nvml-wrapper",
+ "serde",
+ "serde_json",
  "sysinfo",
  "tiny-skia",
+ "ureq",
  "windows 0.58.0",
 ]
 

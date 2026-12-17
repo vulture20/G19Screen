@@ -51,7 +51,8 @@ start = "desktop"
 helligkeit = 100
 
 [applets]
-# Hinzugefügte Applets in Anzeigereihenfolge. Verfügbar: "uhr", "system", "gpu"
+# Hinzugefügte Applets in Anzeigereihenfolge. Verfügbar: "uhr", "system", "gpu",
+# "octoprint"
 liste = ["uhr", "system", "gpu"]
 
 # Applets aus der Liste, die gerade ausgeschaltet sind.

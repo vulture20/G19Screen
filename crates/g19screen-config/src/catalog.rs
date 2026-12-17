@@ -147,8 +147,48 @@ const GPU: AppletInfo = AppletInfo {
     }],
 };
 
+const OCTOPRINT: AppletInfo = AppletInfo {
+    id: "octoprint",
+    name: "OctoPrint",
+    description: "3D-Drucker: Zustand, Fortschritt, Restzeit und Temperaturen",
+    settings: &[
+        Setting {
+            key: "adresse",
+            label: "Adresse",
+            help: "Adresse von OctoPrint im lokalen Netz, z. B. http://octopi.local oder http://192.168.1.50. Nur http://.",
+            kind: SettingKind::Text {
+                default: "",
+                placeholder: "http://octopi.local",
+                secret: false,
+            },
+        },
+        Setting {
+            key: "api_schluessel",
+            label: "API-Schlüssel",
+            help: "In OctoPrint unter Einstellungen → Application Keys (oder API) erzeugen. \
+                   Er steht im Klartext in config.toml, die alle Benutzer dieses PCs lesen können.",
+            kind: SettingKind::Text {
+                default: "",
+                placeholder: "Schlüssel aus OctoPrint",
+                secret: true,
+            },
+        },
+        Setting {
+            key: "intervall",
+            label: "Abfrage alle",
+            help: "Wie oft OctoPrint abgefragt wird, solange das Applet zu sehen ist.",
+            kind: SettingKind::Number {
+                default: 5,
+                min: 2,
+                max: 300,
+                suffix: " s",
+            },
+        },
+    ],
+};
+
 /// Alle eingebauten Applets in Standardreihenfolge.
-pub const CATALOG: &[AppletInfo] = &[CLOCK, SYSTEM, GPU];
+pub const CATALOG: &[AppletInfo] = &[CLOCK, SYSTEM, GPU, OCTOPRINT];
 
 /// Sucht ein Applet anhand seiner Kennung (Groß-/Kleinschreibung egal).
 pub fn info(id: &str) -> Option<&'static AppletInfo> {
