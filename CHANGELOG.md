@@ -7,6 +7,13 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Plugin „Jetzt läuft“ (mitgeliefert): Titel, Interpret, Album, Cover und
+  Fortschritt der laufenden Wiedergabe aus allen Programmen, die Windows ihre
+  Wiedergabe melden. OK pausiert, Links/Rechts springt zum vorigen/nächsten
+  Titel, Hoch/Runter wechselt zwischen mehreren Programmen.
+
 ## [0.4.0] - 2026-12-17
 
 ### Hinzugefügt

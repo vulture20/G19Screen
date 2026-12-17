@@ -194,6 +194,7 @@ Mitgelieferte Plugins:
 
 | Name | Zeigt | Einstellungen |
 |---|---|---|
+| Jetzt läuft | Titel, Interpret, Album und Cover der laufenden Wiedergabe mit Fortschritt; funktioniert mit allen Programmen, die Windows ihre Wiedergabe melden (Spotify, Browser, Medienwiedergabe, VLC …). **OK** pausiert, **Links/Rechts** springt zum vorigen/nächsten Titel, **Hoch/Runter** wechselt bei mehreren Programmen | Cover ein/aus, Steuerung mit den Tasten ein/aus |
 | Wetter | aktuelles Wetter mit Symbol, Temperatur, gefühlter Temperatur, Wind und Luftfeuchte, dazu die nächsten Stunden; **OK** wechselt zur Vorhersage der nächsten Tage. Daten von [Open-Meteo](https://open-meteo.com/), ohne Anmeldung | Ort, Grad Celsius oder Fahrenheit, Abrufabstand (Standard 15 Minuten) |
 
 Eigene Plugins legst du in `%LOCALAPPDATA%\G19Screen\plugins` ab; der Knopf
@@ -203,6 +204,7 @@ Plugin aufgebaut ist, steht mit Beispiel in der
 installiere nur Plugins, denen du vertraust.
 
 <p align="center">
+  <img src="assets/applet-jetzt-laeuft.png" alt="Plugin Jetzt läuft" width="320">
   <img src="assets/applet-wetter.png" alt="Plugin Wetter" width="320">
 </p>
 
@@ -383,6 +385,7 @@ crates/
   wdf-umdf-sys/       Rust-Bindings für UMDF und IddCx (aus virtual-display-rs)
   wdf-umdf/           Sichere Hüllen um diese Bindings (aus virtual-display-rs)
 plugins/
+  jetzt-laeuft/       Plugin Jetzt läuft (Windows-Medientasten-Schnittstelle)
   wetter/             Plugin Wetter (Open-Meteo)
 docs/
   plugins.md          Anleitung für eigene Plugins

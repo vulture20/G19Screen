@@ -227,6 +227,17 @@ pub struct Context {
     pub visible: bool,
 }
 
+impl Default for Context {
+    /// Leerer Kontext ohne Einstellungen, z. B. für Tests.
+    fn default() -> Self {
+        Self {
+            out: std::io::stdout(),
+            settings: BTreeMap::new(),
+            visible: false,
+        }
+    }
+}
+
 impl Context {
     /// Text-Einstellung oder `default`.
     pub fn text(&self, key: &str, default: &str) -> String {
@@ -290,11 +301,7 @@ pub fn run(tick: Duration, mut handler: impl FnMut(&mut Context, Call)) {
             }
         }
     });
-    let mut ctx = Context {
-        out: std::io::stdout(),
-        settings: BTreeMap::new(),
-        visible: false,
-    };
+    let mut ctx = Context::default();
     loop {
         match rx.recv_timeout(tick) {
             Ok(ev) => {
