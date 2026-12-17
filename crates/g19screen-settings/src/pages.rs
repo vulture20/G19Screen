@@ -353,6 +353,12 @@ pub fn info(ui: &mut egui::Ui) {
                     "dieses Fenster",
                     "https://github.com/emilk/egui",
                 ),
+                (
+                    "nvml-wrapper",
+                    "MIT oder Apache-2.0",
+                    "NVIDIA-Werte im Applet GPU",
+                    "https://github.com/Cldfire/nvml-wrapper",
+                ),
             ] {
                 if url.is_empty() {
                     ui.label(name);

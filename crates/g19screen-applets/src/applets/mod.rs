@@ -5,6 +5,7 @@
 //! Eingebaute Applets.
 
 pub mod clock;
+pub mod gpu;
 pub mod system;
 
 use g19screen_config::AppletSettings;
@@ -12,7 +13,7 @@ use g19screen_config::AppletSettings;
 use crate::applet::Applet;
 
 /// Kennungen aller eingebauten Applets in Standardreihenfolge.
-pub const BUILTIN: &[&str] = &[clock::ID, system::ID];
+pub const BUILTIN: &[&str] = &[clock::ID, system::ID, gpu::ID];
 
 /// Erzeugt ein eingebautes Applet anhand seiner Kennung mit seinen
 /// Einstellungen (siehe `g19screen_config::catalog`).
@@ -21,6 +22,9 @@ pub fn create(id: &str, settings: &AppletSettings) -> Option<Box<dyn Applet>> {
         clock::ID => Some(Box::new(clock::Clock::with_settings(settings))),
         system::ID => Some(Box::new(
             system::System::new(system::SysinfoSource::new()).with_settings(settings),
+        )),
+        gpu::ID => Some(Box::new(
+            gpu::Gpu::new(gpu::SystemGpuSource::new()).with_settings(settings),
         )),
         _ => None,
     }

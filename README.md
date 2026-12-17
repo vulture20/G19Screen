@@ -139,6 +139,7 @@ Eingebaute Applets:
 |---|---|
 | Uhr | Uhrzeit, Fortschritt der Minute und Datum |
 | System | CPU-Last gesamt und je Kern, CPU-Temperatur (falls Windows sie liefert), Arbeitsspeicher, Laufzeit |
+| GPU | Name, Last mit Verlauf der letzten Minute, Grafikspeicher; bei NVIDIA zusätzlich Temperatur, Leistung und Lüfter |
 
 Applets mit eigenen Einstellungen haben in den Einstellungen auf der Seite
 **Applets** einen Knopf **Einstellungen**:
@@ -147,10 +148,12 @@ Applets mit eigenen Einstellungen haben in den Einstellungen auf der Seite
 |---|---|
 | Uhr | Sekundenbalken ein/aus; Datum lang („Donnerstag, 17. Dezember 2026“), kurz („Do, 17.12.2026“) oder aus |
 | System | Balken je CPU-Kern ein/aus |
+| GPU | welche Grafikkarte (bei mehreren; 1 = die mit dem meisten Grafikspeicher) |
 
 <p align="center">
   <img src="assets/applet-uhr.png" alt="Applet Uhr" width="320">
   <img src="assets/applet-system.png" alt="Applet System" width="320">
+  <img src="assets/applet-gpu.png" alt="Applet GPU" width="320">
 </p>
 
 ## G-Tasten belegen
@@ -426,6 +429,7 @@ G19Screen steht unter der
 | [virtual-display-rs](https://github.com/MolotovCherry/virtual-display-rs) | MIT | Grundlage des IddCx-Treibers: Crates `wdf-umdf-sys` und `wdf-umdf`, Aufbau des Treibers, Teile von Swap-Chain-Verarbeitung, Direct3D und EDID |
 | [Inter](https://github.com/rsms/inter) | OFL-1.1 | Schrift der Applets, unverändert eingebettet |
 | [egui / eframe](https://github.com/emilk/egui) | MIT oder Apache-2.0 | Oberfläche des Einstellungsfensters |
+| [nvml-wrapper](https://github.com/Cldfire/nvml-wrapper) | MIT oder Apache-2.0 | Zugriff auf NVML für Temperatur, Leistung und Lüfter von NVIDIA-Karten |
 
 Beide Lizenzen sind mit der AGPL-3.0 vereinbar: MIT-Code darf mit Lizenzhinweis
 übernommen werden, und die GPL-3.0 erlaubt in Abschnitt 13 die Kombination mit

@@ -350,7 +350,7 @@ mod tests {
             ..Entry::default()
         };
         let cfg = m.to_config().unwrap();
-        assert_eq!(cfg.applets.liste, vec!["uhr", "system"]);
+        assert_eq!(cfg.applets.liste, vec!["uhr", "system", "gpu"]);
         assert_eq!(cfg.applets.inaktiv, vec!["uhr"]);
         let back = Model::from_config(&cfg);
         assert_eq!(
