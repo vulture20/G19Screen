@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/banner.png" alt="G19Screen – Das Display der Logitech G19 als Windows-Monitor" width="100%"></p>
+
 # G19Screen
 
 **Das Display der Logitech G19 als ganz normaler Windows-Monitor.**

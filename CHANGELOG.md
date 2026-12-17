@@ -7,6 +7,11 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Icon und Banner (`assets/`), verwendet in README, Installer und
+  Deinstallationseintrag.
+
 ## [0.1.0] - 2026-12-17
 
 ### Hinzugefügt
