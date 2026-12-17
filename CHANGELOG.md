@@ -21,6 +21,10 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
   oder Datei), nach Tagen gruppiert, mit Wiederholungen, Ausnahmen,
   verschobenen Einzelterminen, Zeitzonen (auch Windows-Namen aus Outlook)
   und ganztägigen Terminen.
+- Plugin „Home Assistant“ (mitgeliefert): Zustände gewählter Entitäten über
+  die REST-Schnittstelle; Hoch/Runter wählt, OK schaltet Lampen, Schalter,
+  Rollläden und mehr oder löst Szenen, Skripte und Knöpfe aus. Schlösser
+  werden bewusst nicht geschaltet. Fragt nur ab, solange es zu sehen ist.
 
 ## [0.4.0] - 2026-12-17
 

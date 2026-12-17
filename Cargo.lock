@@ -1021,6 +1021,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "g19-plugin-home-assistant"
+version = "0.4.0"
+dependencies = [
+ "g19screen-plugin",
+ "g19screen-update",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "g19-plugin-jetzt-laeuft"
 version = "0.4.0"
 dependencies = [

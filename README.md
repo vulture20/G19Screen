@@ -194,6 +194,7 @@ Mitgelieferte Plugins:
 
 | Name | Zeigt | Einstellungen |
 |---|---|---|
+| Home Assistant | Zustände gewählter Entitäten (Lampen mit Helligkeit, Schalter, Sensoren mit Einheit, Rollläden, Anwesenheit …); **Hoch/Runter** wählt, **OK** schaltet Lampen, Schalter, Rollläden usw. oder löst Szenen, Skripte und Knöpfe aus. Schlösser werden bewusst nicht geschaltet | Adresse, Zugriffstoken, Entitäten, Abfrageabstand, Zertifikatsprüfung |
 | Jetzt läuft | Titel, Interpret, Album und Cover der laufenden Wiedergabe mit Fortschritt; funktioniert mit allen Programmen, die Windows ihre Wiedergabe melden (Spotify, Browser, Medienwiedergabe, VLC …). **OK** pausiert, **Links/Rechts** springt zum vorigen/nächsten Titel, **Hoch/Runter** wechselt bei mehreren Programmen | Cover ein/aus, Steuerung mit den Tasten ein/aus |
 | Netzwerk | Empfangen und Senden mit Verlauf der letzten Minute, Ping mit Laufzeit, lokale und auf Wunsch öffentliche IP-Adresse; **OK** wechselt den Verlauf zwischen Empfangen und Senden | Adapter (leer: der mit dem meisten Verkehr), Bit/s oder Byte/s, Ping-Ziel, öffentliche IP ein/aus (fragt dann alle 10 Minuten api.ipify.org) |
 | Termine | die nächsten Termine nach Tagen, laufende mit Endzeit, bald beginnende hervorgehoben; mehrere Kalender in eigenen Farben. Versteht Wiederholungen, Ausnahmen, verschobene Einzeltermine und ganztägige Termine. **Hoch/Runter** blättert | Kalender-Adressen (ICS, auch `webcal://`, oder Pfad zu einer `.ics`-Datei), Zeitraum in Tagen, Abrufabstand |
@@ -207,6 +208,12 @@ Kalender → Privatadresse im iCal-Format*, bei Outlook.com unter *Einstellungen
 Passwort: Wer sie kennt, sieht deine Termine. Sie stehen im Klartext in
 `config.toml`.
 
+**Home Assistant einrichten:** Ein langlebiges Zugriffstoken erzeugst du in
+Home Assistant über deinen Namen unten links, Reiter *Sicherheit*, ganz unten
+*Token erstellen*. Die Entitäts-IDs (z. B. `light.wohnzimmer`) stehen unter
+*Einstellungen → Geräte & Dienste → Entitäten*. Das Token steht im Klartext
+in `config.toml` und erlaubt vollen Zugriff auf Home Assistant.
+
 Eigene Plugins legst du in `%LOCALAPPDATA%\G19Screen\plugins` ab; der Knopf
 **Ordner für eigene Plugins** auf der Seite **Applets** öffnet ihn. Wie ein
 Plugin aufgebaut ist, steht mit Beispiel in der
@@ -214,6 +221,7 @@ Plugin aufgebaut ist, steht mit Beispiel in der
 installiere nur Plugins, denen du vertraust.
 
 <p align="center">
+  <img src="assets/applet-home-assistant.png" alt="Plugin Home Assistant" width="320">
   <img src="assets/applet-jetzt-laeuft.png" alt="Plugin Jetzt läuft" width="320">
   <img src="assets/applet-netzwerk.png" alt="Plugin Netzwerk" width="320">
   <img src="assets/applet-termine.png" alt="Plugin Termine" width="320">
@@ -397,6 +405,7 @@ crates/
   wdf-umdf-sys/       Rust-Bindings für UMDF und IddCx (aus virtual-display-rs)
   wdf-umdf/           Sichere Hüllen um diese Bindings (aus virtual-display-rs)
 plugins/
+  home-assistant/     Plugin Home Assistant (REST-Schnittstelle)
   jetzt-laeuft/       Plugin Jetzt läuft (Windows-Medientasten-Schnittstelle)
   netzwerk/           Plugin Netzwerk (Durchsatz, Ping, IP)
   termine/            Plugin Termine (iCalendar)
