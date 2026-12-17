@@ -150,14 +150,16 @@ Applets mit eigenen Einstellungen haben in den Einstellungen auf der Seite
 | Uhr | Sekundenbalken ein/aus; Datum lang („Donnerstag, 17. Dezember 2026“), kurz („Do, 17.12.2026“) oder aus |
 | System | Balken je CPU-Kern ein/aus |
 | GPU | welche Grafikkarte (bei mehreren; 1 = die mit dem meisten Grafikspeicher) |
-| OctoPrint | Adresse (z. B. `http://octopi.local`), API-Schlüssel, Abfrageabstand |
+| OctoPrint | Adresse (z. B. `http://octopi.local` oder `https://…`), API-Schlüssel, Abfrageabstand, Zertifikatsprüfung |
 
 **OctoPrint einrichten:** Das Applet über **Hinzufügen** aufnehmen und unter
 **Einstellungen** die Adresse und einen API-Schlüssel eintragen. Den Schlüssel
 erzeugst du in OctoPrint unter *Einstellungen → Application Keys*. Abgefragt
-wird nur, solange das Applet zu sehen ist, und nur über `http://` im lokalen
-Netz. Der Schlüssel steht im Klartext in `config.toml`, die alle Benutzer
-dieses PCs lesen können.
+wird nur, solange das Applet zu sehen ist. `http://` und `https://` gehen
+beide. OctoPi nutzt für https ein selbst signiertes Zertifikat; dafür gibt es
+die Einstellung **Zertifikat nicht prüfen** (nur im eigenen Heimnetz
+verwenden). Der Schlüssel steht im Klartext in `config.toml`, die alle
+Benutzer dieses PCs lesen können.
 
 <p align="center">
   <img src="assets/applet-uhr.png" alt="Applet Uhr" width="320">

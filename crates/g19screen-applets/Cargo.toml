@@ -17,7 +17,7 @@ sysinfo = { version = "0.40", default-features = false, features = ["system", "c
 nvml-wrapper = "0.13"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-# Nur HTTP im lokalen Netz (OctoPrint), ohne TLS
+g19screen-update = { path = "../g19screen-update" }
 ureq = { version = "3", default-features = false }
 
 [target.'cfg(windows)'.dependencies]

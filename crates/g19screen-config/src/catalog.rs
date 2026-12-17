@@ -155,7 +155,7 @@ const OCTOPRINT: AppletInfo = AppletInfo {
         Setting {
             key: "adresse",
             label: "Adresse",
-            help: "Adresse von OctoPrint im lokalen Netz, z. B. http://octopi.local oder http://192.168.1.50. Nur http://.",
+            help: "Adresse von OctoPrint, z. B. http://octopi.local, https://octopi.local oder http://192.168.1.50.",
             kind: SettingKind::Text {
                 default: "",
                 placeholder: "http://octopi.local",
@@ -183,6 +183,13 @@ const OCTOPRINT: AppletInfo = AppletInfo {
                 max: 300,
                 suffix: " s",
             },
+        },
+        Setting {
+            key: "zertifikat_ignorieren",
+            label: "Zertifikat nicht prüfen",
+            help: "Nur für https:// mit selbst signiertem Zertifikat (Standard bei OctoPi). \
+                   Macht die Verbindung angreifbar, deshalb nur im eigenen Heimnetz verwenden.",
+            kind: SettingKind::Bool { default: false },
         },
     ],
 };

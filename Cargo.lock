@@ -1046,6 +1046,7 @@ dependencies = [
  "chrono",
  "g19-protocol",
  "g19screen-config",
+ "g19screen-update",
  "image",
  "nvml-wrapper",
  "serde",

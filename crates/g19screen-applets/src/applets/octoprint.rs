@@ -38,6 +38,8 @@ pub struct Settings {
     pub url: String,
     pub api_key: String,
     pub interval: Duration,
+    /// Zertifikat bei https:// prüfen (aus für selbst signierte).
+    pub verify_certificate: bool,
 }
 
 impl Settings {
@@ -46,6 +48,7 @@ impl Settings {
             url: s.text("adresse").trim().trim_end_matches('/').to_string(),
             api_key: s.text("api_schluessel").trim().to_string(),
             interval: Duration::from_secs(s.number("intervall").clamp(2, 300) as u64),
+            verify_certificate: !s.bool("zertifikat_ignorieren"),
         }
     }
 }
@@ -173,31 +176,42 @@ fn poll(
     }
 }
 
-/// Echte Abfrage über HTTP.
+/// Echte Abfrage über HTTP oder HTTPS.
+#[derive(Default)]
 pub struct HttpSource {
-    agent: ureq::Agent,
+    /// Client, passend zur Zertifikatsprüfung erzeugt.
+    agent: Option<(bool, ureq::Agent)>,
 }
 
 impl HttpSource {
     pub fn new() -> Self {
-        let agent = ureq::Agent::config_builder()
-            .timeout_global(Some(Duration::from_secs(5)))
-            .user_agent(concat!("g19screen/", env!("CARGO_PKG_VERSION")))
-            .http_status_as_error(false)
-            .build()
-            .into();
-        Self { agent }
+        Self::default()
     }
 
-    fn get(&self, s: &Settings, path: &str) -> Result<(u16, String), String> {
+    fn agent(&mut self, verify: bool) -> &ureq::Agent {
+        if self.agent.as_ref().is_none_or(|(v, _)| *v != verify) {
+            let agent = g19screen_update::http_agent(g19screen_update::HttpOptions {
+                status_as_error: false,
+                verify_certificates: verify,
+                timeout: Some(Duration::from_secs(5)),
+            });
+            self.agent = Some((verify, agent));
+        }
+        &self.agent.as_ref().expect("gerade gesetzt").1
+    }
+
+    fn get(&mut self, s: &Settings, path: &str) -> Result<(u16, String), String> {
         let mut resp = self
-            .agent
+            .agent(s.verify_certificate)
             .get(format!("{}{path}", s.url))
             .header("X-Api-Key", &s.api_key)
             .call()
             .map_err(|e| match e {
                 ureq::Error::Timeout(_) => "Keine Antwort (Zeitüberschreitung)".to_string(),
                 ureq::Error::HostNotFound => "Adresse nicht gefunden".to_string(),
+                e if e.to_string().contains("certificate") => {
+                    "Zertifikat ungültig (selbst signiert? Siehe Einstellungen)".to_string()
+                }
                 ureq::Error::Io(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => {
                     "Verbindung abgelehnt".to_string()
                 }
@@ -212,20 +226,10 @@ impl HttpSource {
     }
 }
 
-impl Default for HttpSource {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 impl PrinterSource for HttpSource {
     fn fetch(&mut self, s: &Settings) -> Result<PrinterStatus, String> {
-        if !s.url.starts_with("http://") {
-            return Err(if s.url.starts_with("https://") {
-                "Bitte http:// statt https:// verwenden".into()
-            } else {
-                "Adresse muss mit http:// beginnen".into()
-            });
+        if !s.url.starts_with("http://") && !s.url.starts_with("https://") {
+            return Err("Adresse muss mit http:// oder https:// beginnen".into());
         }
         let (code, body) = self.get(s, "/api/job")?;
         match code {
@@ -529,13 +533,17 @@ mod tests {
     }
 
     #[test]
-    fn https_is_rejected_without_network() {
+    fn address_needs_scheme() {
         let s = Settings {
-            url: "https://octopi.local".into(),
+            url: "octopi.local".into(),
             api_key: "x".into(),
             interval: Duration::from_secs(5),
+            verify_certificate: true,
         };
-        assert!(HttpSource::new().fetch(&s).unwrap_err().contains("http://"));
+        assert!(HttpSource::new()
+            .fetch(&s)
+            .unwrap_err()
+            .contains("https://"));
     }
 
     struct Fake;
@@ -554,6 +562,7 @@ mod tests {
             url: "http://x".into(),
             api_key: "k".into(),
             interval: Duration::from_secs(60),
+            verify_certificate: true,
         };
         let mut o = OctoPrint::new(s.clone(), Fake);
         thread::sleep(Duration::from_millis(300));
@@ -622,6 +631,7 @@ mod tests {
             url,
             api_key: "geheim".into(),
             interval: Duration::from_secs(5),
+            verify_certificate: true,
         };
         let st = HttpSource::new().fetch(&s).unwrap();
         assert_eq!(st.progress, Some(10.0));

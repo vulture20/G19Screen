@@ -81,6 +81,7 @@ fn main() {
                 url: "http://octopi.local".into(),
                 api_key: "x".into(),
                 interval: std::time::Duration::from_secs(5),
+                verify_certificate: true,
             },
             FakePrinter,
         )),
