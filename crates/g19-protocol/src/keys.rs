@@ -121,17 +121,28 @@ impl core::ops::Not for Keys {
     }
 }
 
+/// Bit der Beleuchtungstaste im vierten Byte des G-Tasten-Reports.
+const LIGHT_KEY_BIT: u8 = 0x08;
+
 /// Wertet einen Report des G-Tasten-Endpunkts aus.
 ///
 /// Liefert `None`, wenn der Report keine Tasten-Information enthält
 /// (zu kurz oder falsche Report-ID). Ein Report mit `0x02 0x00 0x00` bedeutet
 /// „alle G-/M-Tasten losgelassen“.
+///
+/// Aufbau (an einer echten G19 gemessen):
+/// `02 <G1–G8> <G9–G12, M1–M3, MR> <Status>`. Im Statusbyte ist Bit `0x40`
+/// im Ruhezustand immer gesetzt; die Beleuchtungstaste ist Bit `0x08`.
+///
+/// Zusätzlich sendet die Tastatur Reports mit der ID `0x03`, in denen die
+/// G-Tasten als F1–F12 (HID-Codes `0x3A`–`0x45`) erscheinen. Diese werden
+/// hier ignoriert.
 pub fn parse_gkeys(report: &[u8]) -> Option<Keys> {
     if report.len() < 3 || report[0] != 0x02 {
         return None;
     }
     let mut keys = Keys(u32::from(report[1]) | (u32::from(report[2]) << 8));
-    if report.len() > 3 && report[3] & 0x48 != 0 {
+    if report.len() > 3 && report[3] & LIGHT_KEY_BIT != 0 {
         keys |= Keys::LIGHT;
     }
     Some(keys)
@@ -154,6 +165,27 @@ mod tests {
         assert_eq!(parse_gkeys(&[0x02, 0x00, 0x80]), Some(Keys::MR));
         assert_eq!(parse_gkeys(&[0x02, 0x00, 0x00, 0x08]), Some(Keys::LIGHT));
         assert_eq!(parse_gkeys(&[0x02, 0x00, 0x00]), Some(Keys::NONE));
+    }
+
+    /// Echte Reports einer G19 (Hardwaretest vom 17.12.2026).
+    #[test]
+    fn gkeys_real_hardware_reports() {
+        // Ruhezustand: Statusbit 0x40 ist gesetzt, darf aber keine Taste sein.
+        assert_eq!(parse_gkeys(&[0x02, 0x00, 0x00, 0x40]), Some(Keys::NONE));
+        assert_eq!(parse_gkeys(&[0x02, 0x01, 0x00, 0x40]), Some(Keys::G1));
+        assert_eq!(parse_gkeys(&[0x02, 0x00, 0x08, 0x40]), Some(Keys::G12));
+        assert_eq!(parse_gkeys(&[0x02, 0x00, 0x80, 0x40]), Some(Keys::MR));
+        assert_eq!(parse_gkeys(&[0x02, 0x00, 0x00, 0x48]), Some(Keys::LIGHT));
+        // F-Tasten-Report der G-Tasten wird ignoriert.
+        assert_eq!(parse_gkeys(&[0x03, 0x3a, 0, 0, 0, 0, 0]), None);
+    }
+
+    #[test]
+    fn lkeys_real_hardware_reports() {
+        // Das zweite Byte ist immer 0x80 und gehört zu keiner Taste.
+        assert_eq!(parse_lkeys(&[0x00, 0x80]), Some(Keys::NONE));
+        assert_eq!(parse_lkeys(&[0x04, 0x80]), Some(Keys::L_MENU));
+        assert_eq!(parse_lkeys(&[0x90, 0x80]), Some(Keys::L_RIGHT | Keys::L_UP));
     }
 
     #[test]
