@@ -3,7 +3,7 @@
 ; Copyright (C) 2026 G19Screen-Mitwirkende
 ;
 ; Inno-Setup-Skript für den G19Screen-Installer. Wird von der CI gebaut:
-;   ISCC /DAppVersion=0.3.0 /DSourceDir=..\package /O..\dist G19Screen.iss
+;   ISCC /DAppVersion=0.4.0 /DSourceDir=..\package /O..\dist G19Screen.iss
 ;
 ; Ablauf bei Installation und Update:
 ;   1. Laufenden Dienst stoppen und austragen (nur bei Update)
@@ -80,9 +80,15 @@ Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Filename: "{app}\g19screen-agent.exe"; Flags: nowait runasoriginaluser
 Filename: "{app}\g19screen-settings.exe"; Description: "Einstellungen öffnen"; Flags: nowait postinstall skipifsilent runasoriginaluser unchecked
 
+[InstallDelete]
+; Mitgelieferte Plugins neu ablegen, damit entfernte Plugins nach einem Update verschwinden.
+Type: filesandordirs; Name: "{app}\plugins"
+
 [UninstallDelete]
 ; Protokoll des Installers; der Programmordner verschwindet danach, wenn er leer ist.
 Type: files; Name: "{app}\install.log"
+Type: filesandordirs; Name: "{commonappdata}\G19Screen\plugins"
+Type: files; Name: "{commonappdata}\G19Screen\claude-nutzung.json"
 Type: dirifempty; Name: "{app}"
 
 [UninstallRun]
@@ -120,6 +126,9 @@ begin
   { Laufende Programme beenden, sonst sind die EXE-Dateien gesperrt. }
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM g19screen-agent.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM g19screen-settings.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  { Plugins laufen als eigene Programme aus {app}\plugins. }
+  Exec('powershell.exe', '-NoProfile -ExecutionPolicy Bypass -Command "Get-Process | Where-Object { $_.Path -like ''' +
+       ExpandConstant('{app}') + '\plugins\*'' } | Stop-Process -Force"', '', SW_HIDE, ewWaitUntilTerminated, Code);
   { Bei einem Update den alten Dienst anhalten. }
   OldService := ExpandConstant('{app}\g19screen-service.exe');
   if FileExists(OldService) then
