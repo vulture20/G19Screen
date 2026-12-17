@@ -64,8 +64,10 @@ jobs:
         with:
           key: driver
 
+      # Nur der eigene Treibercode; die übernommenen Crates wdf-umdf(-sys)
+      # bleiben unverändert und werden nicht gelintet.
       - name: Clippy (Treiber)
-        run: cargo clippy -p g19screen-driver -p wdf-umdf -p wdf-umdf-sys -- -D warnings
+        run: cargo clippy -p g19screen-driver -- -D warnings
 
       - name: Release-Build
         run: cargo build --workspace --release

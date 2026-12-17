@@ -8,14 +8,15 @@ Bildschirm erscheint. Später lassen sich darauf Applets anzeigen, z. B.
 CPU-/GPU-Last und -Temperatur oder der Druckfortschritt von OctoPrint, und die
 G-, M- und L-Tasten können frei belegt werden.
 
-> ⚠️ **Projektstatus: frühe Entwicklung.** Aktuell gibt es nur das
-> Testwerkzeug `g19ctl`. Der eigentliche Treiber folgt in den nächsten Schritten.
+> ⚠️ **Projektstatus: frühe Entwicklung.** Der Treiber ist testsigniert und
+> wird noch von Hand installiert. Einen Installer gibt es mit Schritt 3.
 
 ## Inhalt
 
 - [Funktionen und Fahrplan](#funktionen-und-fahrplan)
 - [Voraussetzungen](#voraussetzungen)
 - [Installation](#installation)
+- [Das Display als Monitor einrichten](#das-display-als-monitor-einrichten-testversion)
 - [Benutzung von g19ctl](#benutzung-von-g19ctl)
 - [Aus dem Quellcode bauen](#aus-dem-quellcode-bauen)
 - [Projektaufbau](#projektaufbau)
@@ -26,8 +27,8 @@ G-, M- und L-Tasten können frei belegt werden.
 
 | Schritt | Inhalt | Stand |
 |---|---|---|
-| 1 | Fundament: Protokoll-Bibliothek, Testwerkzeug `g19ctl` (Bilder senden, Tasten lesen, Helligkeit, Beleuchtung), automatischer Build | 🚧 in Arbeit |
-| 2 | IddCx-Treiber (UMDF): Das Display erscheint als Monitor in Windows | ⏳ geplant |
+| 1 | Fundament: Protokoll-Bibliothek, Testwerkzeug `g19ctl` (Bilder senden, Tasten lesen, Helligkeit, Beleuchtung), automatischer Build | ✅ fertig |
+| 2 | IddCx-Treiber (UMDF): Das Display erscheint als Monitor in Windows, Hintergrunddienst überträgt das Bild | 🧪 im Test |
 | 3 | Installer mit selbst signiertem Zertifikat, Update-Funktion, automatische GitHub-Releases | ⏳ geplant |
 | 4 | Tastenbelegung, Umschalten Desktop/Applets, Plugin-Schnittstelle, erste Applets | ⏳ geplant |
 
@@ -72,6 +73,72 @@ weiter.
 > Hinweis: Solange WinUSB eingetragen ist, kann die Logitech-Software das
 > Display und die G-Tasten nicht mehr nutzen.
 
+## Das Display als Monitor einrichten (Testversion)
+
+Voraussetzung: WinUSB ist eingerichtet und `g19ctl test` funktioniert (siehe oben).
+
+### 1. Treiberpaket herunterladen
+
+Unter [Actions](https://github.com/vulture20/G19Screen/actions) den neuesten
+erfolgreichen Lauf von **CI** öffnen und das Artefakt
+`g19screen-driver-windows-x64` herunterladen und entpacken. Es enthält:
+
+| Datei | Zweck |
+|---|---|
+| `G19ScreenDriver.dll`, `.inf`, `.cat` | der Treiber |
+| `G19ScreenTest.cer` | Testzertifikat, mit dem der Treiber signiert ist |
+| `g19screen-setup.exe` | legt das Anzeigegerät an bzw. entfernt es |
+| `g19screen-service.exe` | überträgt das Bild auf die G19 |
+| `g19ctl.exe` | Testwerkzeug |
+
+### 2. Zertifikat als vertrauenswürdig eintragen
+
+Der Treiber ist mit einem selbst erstellten Zertifikat signiert. Damit Windows
+ihn lädt, muss das Zertifikat einmalig eingetragen werden. In einer
+**Eingabeaufforderung als Administrator** im entpackten Ordner:
+
+```bat
+certutil -addstore Root G19ScreenTest.cer
+certutil -addstore TrustedPublisher G19ScreenTest.cer
+```
+
+> Hinweis: Bis zum Installer (Schritt 3) erzeugt jeder Build ein neues
+> Testzertifikat. Nach einem Update also auch das neue Zertifikat eintragen.
+
+### 3. Treiber installieren
+
+Ebenfalls als Administrator:
+
+```bat
+g19screen-setup install
+```
+
+In den Windows-Anzeigeeinstellungen erscheint danach ein weiterer Bildschirm
+„G19 LCD“ mit 320×240 Pixeln.
+
+### 4. Bild übertragen
+
+`g19screen-service.exe` starten (normales Konsolenfenster genügt) und offen
+lassen. Er wartet auf Treiber und Tastatur und überträgt dann alles, was auf
+dem neuen Bildschirm zu sehen ist. Mit `--fps 15` lässt sich die Bildrate
+begrenzen. Mit Schritt 3 wird daraus ein Windows-Dienst.
+
+### Entfernen
+
+```bat
+g19screen-setup uninstall
+```
+
+### Fehlersuche Treiber
+
+- Der Treiber schreibt Meldungen mit dem Präfix `[G19Screen]`. Sie lassen sich
+  mit [DebugView](https://learn.microsoft.com/sysinternals/downloads/debugview)
+  (als Administrator, Menü *Capture → Capture Global Win32*) mitlesen.
+- Bietet Windows nur 640×480 an, verwirft es die kleinere Auflösung. Der
+  Dienst skaliert das Bild dann automatisch auf 320×240.
+- Im Geräte-Manager steht das Gerät unter *Grafikkarten* als
+  „G19Screen Display“.
+
 ## Benutzung von g19ctl
 
 `g19ctl` wird in der Eingabeaufforderung oder PowerShell gestartet:
@@ -108,7 +175,12 @@ Daran sieht man sofort, ob das Bild gespiegelt oder verschoben ist.
    cargo build --release
    ```
 
-3. Das Programm liegt danach unter `target\release\g19ctl.exe`.
+3. Die Programme liegen danach unter `target\release\`.
+
+Den Treiber selbst baut `cargo build -p g19screen-driver --release`. Dafür
+werden zusätzlich das [Windows Driver Kit](https://learn.microsoft.com/windows-hardware/drivers/download-the-wdk)
+und [LLVM](https://releases.llvm.org/) (für bindgen) benötigt. Signiert wird
+das Paket in der CI, siehe `.github/workflows/ci.yml`.
 
 Tests laufen ohne angeschlossene Tastatur: `cargo test`.
 
@@ -116,9 +188,23 @@ Tests laufen ohne angeschlossene Tastatur: `cargo test`.
 
 ```
 crates/
-  g19-protocol/   Plattformunabhängiges Protokoll: Bildformat, Tasten, Steuerbefehle
-  g19ctl/         Kommandozeilen-Testwerkzeug (USB-Zugriff über nusb/WinUSB)
-.github/workflows/ci.yml   Automatischer Build und Tests unter Windows
+  g19-protocol/       Plattformunabhängiges Protokoll: Bildformat, Skalierung, Tasten, Steuerbefehle
+  g19-usb/            USB-Zugriff auf die G19 (nusb/WinUSB)
+  g19ctl/             Kommandozeilen-Testwerkzeug
+  g19screen-driver/   IddCx-Treiber (UMDF): meldet den 320×240-Monitor an
+  g19screen-ipc/      Bildübergabe Treiber → Dienst über Shared Memory
+  g19screen-service/  Hintergrunddienst: Bild vom Treiber holen und an die G19 senden
+  g19screen-setup/    Legt das virtuelle Anzeigegerät an und installiert den Treiber
+  wdf-umdf-sys/       Rust-Bindings für UMDF und IddCx (aus virtual-display-rs)
+  wdf-umdf/           Sichere Hüllen um diese Bindings (aus virtual-display-rs)
+.github/workflows/ci.yml   Build, Tests und testsigniertes Treiberpaket unter Windows
+```
+
+So fließt ein Bild:
+
+```
+Windows-Desktop → G19ScreenDriver.dll (IddCx) → Shared Memory „Global\G19ScreenFrame“
+               → g19screen-service.exe → USB (WinUSB) → G19-Display
 ```
 
 `g19-protocol` enthält bewusst keinen USB-Code. So lässt sich die Logik ohne
@@ -137,10 +223,12 @@ Tastatur, `046D:C229` enthält Display, Sondertasten und Beleuchtung.
 - **Helligkeit:** Hersteller-Request `0x0A` mit einem Byte (0–100).
 - **Beleuchtung und M-LEDs:** HID SET_REPORT (Feature-Reports 7 und 5).
 
-Geplant ist ein UMDF-Treiber auf Basis von
-[virtual-display-rs](https://github.com/MolotovCherry/virtual-display-rs),
-der über IddCx (Indirect Display Driver) einen Monitor mit 320×240 Pixeln
-anmeldet und die Bilder per USB an die G19 schickt.
+Der Treiber ist ein UMDF-Treiber auf Basis von
+[virtual-display-rs](https://github.com/MolotovCherry/virtual-display-rs).
+Er meldet über IddCx (Indirect Display Driver) einen Monitor mit 320×240
+Pixeln (Rückfallebene 640×480) an, kopiert jedes Bild (höchstens 30 pro
+Sekunde) aus der Grafikkarte und legt es im Shared Memory ab. Der Dienst
+liest es dort, rechnet es in das G19-Format um und sendet es per USB.
 
 ## Lizenz und Danksagung
 
@@ -154,7 +242,7 @@ G19Screen steht unter der
 |---|---|---|
 | [g19daemon](https://github.com/mortendynamite/g19daemon) | GPL-3.0-or-later | USB-Protokoll der G19 (Bildformat, Endpunkte, Tasten, Steuerbefehle), in Rust neu umgesetzt |
 | libg19 von James Geboski | GPL-3.0-or-later | 512-Byte-Bildkopf (über g19daemon) |
-| [virtual-display-rs](https://github.com/MolotovCherry/virtual-display-rs) | MIT | geplante Grundlage für den IddCx-Treiber (Schritt 2) |
+| [virtual-display-rs](https://github.com/MolotovCherry/virtual-display-rs) | MIT | Grundlage des IddCx-Treibers: Crates `wdf-umdf-sys` und `wdf-umdf`, Aufbau des Treibers, Teile von Swap-Chain-Verarbeitung, Direct3D und EDID |
 
 Beide Lizenzen sind mit der AGPL-3.0 vereinbar: MIT-Code darf mit Lizenzhinweis
 übernommen werden, und die GPL-3.0 erlaubt in Abschnitt 13 die Kombination mit
