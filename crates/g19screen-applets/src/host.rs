@@ -197,6 +197,32 @@ impl Host {
         }
     }
 
+    /// Fragt alle Applets nach ihren Wünschen: die erste gewünschte Farbe der
+    /// Tastenbeleuchtung und holt ein Applet nach vorn, das darum bittet.
+    /// Liefert die Farbe und ein Ereignis, falls die Anzeige wechselt.
+    pub fn signals(&mut self) -> (Option<[u8; 3]>, HostEvent) {
+        let mut backlight = None;
+        let mut focus = None;
+        for (i, a) in self.applets.iter_mut().enumerate() {
+            let s = a.signals();
+            backlight = backlight.or(s.backlight);
+            if s.focus && focus.is_none() {
+                focus = Some(i);
+            }
+        }
+        let mut event = HostEvent::None;
+        if let Some(i) = focus {
+            if i != self.current {
+                self.switch(i as isize - self.current as isize);
+                event = HostEvent::Redraw;
+            }
+            if self.mode != Mode::Applets {
+                event = self.set_mode(Mode::Applets);
+            }
+        }
+        (backlight, event)
+    }
+
     /// Erzwingt beim nächsten Mal ein Neuzeichnen (z. B. nach Neuverbindung).
     pub fn invalidate(&mut self) {
         self.dirty = true;
@@ -334,6 +360,37 @@ mod tests {
             vec![Box::new(Dummy("a", 0)), Box::new(Dummy("b", 0))],
             Mode::Desktop,
         )
+    }
+
+    struct Alarm(bool);
+    impl Applet for Alarm {
+        fn id(&self) -> &'static str {
+            "alarm"
+        }
+        fn title(&self) -> String {
+            "Alarm".into()
+        }
+        fn draw(&mut self, _: &mut Canvas, _: Area, _: DateTime<Local>) {}
+        fn signals(&mut self) -> crate::Signals {
+            crate::Signals {
+                backlight: Some([255, 0, 0]),
+                focus: std::mem::take(&mut self.0),
+            }
+        }
+    }
+
+    #[test]
+    fn signals_bring_applet_to_front() {
+        let mut h = Host::new(
+            vec![Box::new(Dummy("a", 0)), Box::new(Alarm(true))],
+            Mode::Desktop,
+        );
+        let (light, ev) = h.signals();
+        assert_eq!(light, Some([255, 0, 0]));
+        assert_eq!(ev, HostEvent::ModeChanged(Mode::Applets));
+        assert_eq!(h.current_id(), Some("alarm"));
+        let (_, ev) = h.signals();
+        assert_eq!(ev, HostEvent::None);
     }
 
     #[test]

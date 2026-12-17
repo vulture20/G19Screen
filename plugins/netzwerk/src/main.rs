@@ -161,6 +161,7 @@ fn screen(v: &View) -> Screen {
             format!("Netzwerk · {}", v.adapter)
         },
         inhalt,
+        ..Default::default()
     }
 }
 

@@ -122,6 +122,18 @@ den oberen Rand. Die Elemente stehen von oben nach unten:
 Farben: `text`, `grau`, `akzent`, `akzent2`, `warnung`, `heiss`,
 `last:0.7` (von grün nach rot je nach Anteil) oder `#rrggbb`.
 
+Zwei weitere, freiwillige Felder neben `titel` und `inhalt` sind für
+Hinweise gedacht, etwa einen abgelaufenen Timer:
+
+| Feld | Wirkung |
+|---|---|
+| `beleuchtung` | Farbe der Tastenbeleuchtung (wie oben, z. B. `"#ff0000"`). Gilt 5 Sekunden ab dem Senden; zum Halten oder Blinken den Inhalt regelmäßig neu senden. Danach kehrt die eingestellte Farbe zurück. |
+| `zeigen` | `true` holt das Applet nach vorn, auch vom Desktop aus. Wirkt einmal je gesendetem Inhalt. |
+
+```json
+{"titel":"Timer","inhalt":[{"art":"text","text":"Zeit ist um!"}],"beleuchtung":"#ff0000","zeigen":true}
+```
+
 ## Beispiel in PowerShell
 
 `zaehler.ps1` zur `plugin.toml` oben. OK zählt hoch, Runter setzt zurück:

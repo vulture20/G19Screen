@@ -1,0 +1,33 @@
+# G19Screen-Plugin „Abfahrten“ (mitgeliefert)
+id = "abfahrten"
+name = "Abfahrten"
+beschreibung = "Die nächsten Abfahrten an deinen Haltestellen mit Verspätung und Gleis (Bahn, S-Bahn, U-Bahn, Tram, Bus; Daten von Transitous)"
+befehl = "abfahrten.exe"
+
+[[einstellung]]
+schluessel = "haltestellen"
+bezeichnung = "Haltestellen"
+hilfe = "Name mit Ort, z. B. „Berlin Hauptbahnhof“. Mehrere durch Semikolon trennen; Hoch und Runter wechseln am Display."
+typ = "text"
+standard = "Berlin Hauptbahnhof"
+platzhalter = "z. B. München Marienplatz; Augsburg Hbf"
+
+[[einstellung]]
+schluessel = "fussweg"
+bezeichnung = "Fußweg zur Haltestelle"
+hilfe = "Abfahrten, die du nicht mehr erreichst, werden ausgeblendet."
+typ = "zahl"
+min = 0
+max = 30
+standard = 0
+einheit = "min"
+
+[[einstellung]]
+schluessel = "intervall"
+bezeichnung = "Aktualisieren alle"
+hilfe = "Abgefragt wird nur, solange das Applet zu sehen ist."
+typ = "zahl"
+min = 30
+max = 600
+standard = 60
+einheit = "s"

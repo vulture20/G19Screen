@@ -365,6 +365,7 @@ dependencies = [
  "iana-time-zone",
  "js-sys",
  "num-traits",
+ "serde",
  "wasm-bindgen",
  "windows-link 0.2.1",
 ]
@@ -1021,8 +1022,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "g19-plugin-abfahrten"
+version = "0.6.0"
+dependencies = [
+ "chrono",
+ "g19screen-plugin",
+ "g19screen-update",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "g19-plugin-home-assistant"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "g19screen-plugin",
  "g19screen-update",
@@ -1032,7 +1044,7 @@ dependencies = [
 
 [[package]]
 name = "g19-plugin-jetzt-laeuft"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
  "g19screen-plugin",
@@ -1043,7 +1055,7 @@ dependencies = [
 
 [[package]]
 name = "g19-plugin-netzwerk"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "g19screen-plugin",
  "g19screen-update",
@@ -1053,8 +1065,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "g19-plugin-spritpreise"
+version = "0.6.0"
+dependencies = [
+ "g19screen-plugin",
+ "g19screen-update",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "g19-plugin-termine"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -1065,8 +1087,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "g19-plugin-timer"
+version = "0.6.0"
+dependencies = [
+ "g19screen-plugin",
+ "serde_json",
+]
+
+[[package]]
 name = "g19-plugin-wetter"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
  "g19screen-plugin",
@@ -1078,11 +1108,11 @@ dependencies = [
 
 [[package]]
 name = "g19-protocol"
-version = "0.5.0"
+version = "0.6.0"
 
 [[package]]
 name = "g19-usb"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "anyhow",
  "g19-protocol",
@@ -1091,7 +1121,7 @@ dependencies = [
 
 [[package]]
 name = "g19ctl"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1103,7 +1133,7 @@ dependencies = [
 
 [[package]]
 name = "g19screen-agent"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1118,7 +1148,7 @@ dependencies = [
 
 [[package]]
 name = "g19screen-applets"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "ab_glyph",
  "base64 0.22.1",
@@ -1139,7 +1169,7 @@ dependencies = [
 
 [[package]]
 name = "g19screen-config"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -1150,7 +1180,7 @@ dependencies = [
 
 [[package]]
 name = "g19screen-driver"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "g19screen-ipc",
  "log",
@@ -1162,14 +1192,14 @@ dependencies = [
 
 [[package]]
 name = "g19screen-ipc"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "windows 0.58.0",
 ]
 
 [[package]]
 name = "g19screen-plugin"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1177,7 +1207,7 @@ dependencies = [
 
 [[package]]
 name = "g19screen-service"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1192,7 +1222,7 @@ dependencies = [
 
 [[package]]
 name = "g19screen-settings"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "eframe",
  "g19screen-config",
@@ -1204,7 +1234,7 @@ dependencies = [
 
 [[package]]
 name = "g19screen-setup"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1214,7 +1244,7 @@ dependencies = [
 
 [[package]]
 name = "g19screen-update"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "anyhow",
  "rustls",

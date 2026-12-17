@@ -31,6 +31,15 @@ pub struct Area {
     pub h: f32,
 }
 
+/// Wünsche eines Applets an den Rahmen, auch wenn es nicht angezeigt wird.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Signals {
+    /// Tastenbeleuchtung vorübergehend in dieser Farbe (z. B. Alarm).
+    pub backlight: Option<[u8; 3]>,
+    /// Das Applet möchte nach vorn geholt werden.
+    pub focus: bool,
+}
+
 /// Ein Applet zeigt etwas auf dem Display an.
 pub trait Applet: Send {
     /// Kurzer, eindeutiger Name für die Einstellungsdatei, z. B. `uhr`.
@@ -57,4 +66,10 @@ pub trait Applet: Send {
 
     /// Das Applet wird gerade angezeigt (`true`) oder verlassen (`false`).
     fn on_visible(&mut self, _visible: bool) {}
+
+    /// Wünsche an den Rahmen; wird regelmäßig für alle Applets abgefragt.
+    /// `focus` gilt jeweils nur für einen Aufruf.
+    fn signals(&mut self) -> Signals {
+        Signals::default()
+    }
 }

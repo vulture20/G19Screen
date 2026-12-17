@@ -281,6 +281,7 @@ fn screen(
         return Screen {
             titel: "Home Assistant".into(),
             inhalt,
+            ..Default::default()
         };
     }
     let room = if error.is_some() { ROWS - 1 } else { ROWS };
@@ -337,6 +338,7 @@ fn screen(
             "Home Assistant".into()
         },
         inhalt,
+        ..Default::default()
     }
 }
 

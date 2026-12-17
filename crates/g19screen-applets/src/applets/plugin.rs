@@ -13,7 +13,7 @@ use chrono::{DateTime, Local};
 use g19screen_plugin::{Align as PAlign, Element, Screen};
 
 use crate::{
-    applet::{Applet, AppletKey, Area},
+    applet::{Applet, AppletKey, Area, Signals},
     canvas::{Align, Canvas, Image, TextStyle, Weight},
     theme::{self, Color},
 };
@@ -38,7 +38,12 @@ pub struct PluginApplet {
     state: State,
     /// Bildschirm fest gesetzt (Vorschau), Datei nicht lesen.
     fixed: bool,
+    /// Stand der Datei, für den „zeigen“ schon beachtet wurde.
+    focused: Option<SystemTime>,
 }
+
+/// So lange gilt eine Farbe der Tastenbeleuchtung ab dem Senden.
+const BACKLIGHT_HOLD: Duration = Duration::from_secs(5);
 
 enum State {
     Missing,
@@ -62,6 +67,7 @@ impl PluginApplet {
             modified: None,
             state: State::Missing,
             fixed: false,
+            focused: None,
         }
     }
 
@@ -70,6 +76,34 @@ impl PluginApplet {
         let images = decode_images(&screen.inhalt);
         self.state = State::Ready { screen, images };
         self.fixed = true;
+    }
+
+    /// Liest die Datei neu, wenn sie sich geändert hat.
+    fn reload(&mut self) {
+        if self.fixed {
+            return;
+        }
+        let modified = std::fs::metadata(&self.file)
+            .and_then(|m| m.modified())
+            .ok();
+        if modified == self.modified {
+            return;
+        }
+        self.modified = modified;
+        if modified.is_none() {
+            self.state = State::Missing;
+            return;
+        }
+        self.state = match std::fs::read_to_string(&self.file)
+            .map_err(|e| e.to_string())
+            .and_then(|t| serde_json::from_str::<Screen>(&t).map_err(|e| e.to_string()))
+        {
+            Ok(screen) => {
+                let images = decode_images(&screen.inhalt);
+                State::Ready { screen, images }
+            }
+            Err(e) => State::Broken(e),
+        };
     }
 
     fn send(&self, s: Signal) {
@@ -315,30 +349,7 @@ impl Applet for PluginApplet {
     }
 
     fn update(&mut self) {
-        if self.fixed {
-            return;
-        }
-        let modified = std::fs::metadata(&self.file)
-            .and_then(|m| m.modified())
-            .ok();
-        if modified == self.modified {
-            return;
-        }
-        self.modified = modified;
-        if modified.is_none() {
-            self.state = State::Missing;
-            return;
-        }
-        self.state = match std::fs::read_to_string(&self.file)
-            .map_err(|e| e.to_string())
-            .and_then(|t| serde_json::from_str::<Screen>(&t).map_err(|e| e.to_string()))
-        {
-            Ok(screen) => {
-                let images = decode_images(&screen.inhalt);
-                State::Ready { screen, images }
-            }
-            Err(e) => State::Broken(e),
-        };
+        self.reload();
     }
 
     fn draw(&mut self, c: &mut Canvas, a: Area, _now: DateTime<Local>) {
@@ -387,6 +398,37 @@ impl Applet for PluginApplet {
     fn on_visible(&mut self, visible: bool) {
         self.send(Signal::Visible(visible));
     }
+
+    fn signals(&mut self) -> Signals {
+        self.reload();
+        let State::Ready { screen, .. } = &self.state else {
+            return Signals::default();
+        };
+        // Nur frisch gesendete Farben gelten, damit ein abgestürztes Plugin
+        // die Beleuchtung nicht dauerhaft verstellt.
+        let fresh = self
+            .modified
+            .and_then(|m| m.elapsed().ok())
+            .is_some_and(|age| age < BACKLIGHT_HOLD);
+        let backlight = if fresh {
+            screen.beleuchtung.as_deref().and_then(backlight_colour)
+        } else {
+            None
+        };
+        let focus = screen.zeigen && self.modified.is_some() && self.focused != self.modified;
+        if focus {
+            self.focused = self.modified;
+        }
+        Signals { backlight, focus }
+    }
+}
+
+/// Farbe für die Tastenbeleuchtung (Namen wie im Protokoll oder `#rrggbb`).
+pub fn backlight_colour(c: &str) -> Option<[u8; 3]> {
+    // Zwei verschiedene Ersatzfarben: unbekannte Angaben fallen auf.
+    let a = parse_colour(Some(c), Color::rgb(1, 2, 3));
+    let b = parse_colour(Some(c), Color::rgb(3, 2, 1));
+    (a == b).then_some([a.r, a.g, a.b])
 }
 
 #[cfg(test)]
@@ -394,6 +436,50 @@ mod tests {
     use super::*;
     use g19screen_plugin::Column;
     use std::sync::{Arc, Mutex};
+
+    #[test]
+    fn backlight_colours() {
+        assert_eq!(backlight_colour("#ff8000"), Some([255, 128, 0]));
+        assert_eq!(
+            backlight_colour("akzent"),
+            Some([theme::ACCENT.r, theme::ACCENT.g, theme::ACCENT.b])
+        );
+        assert_eq!(backlight_colour("lila"), None);
+    }
+
+    #[test]
+    fn signals_from_file() {
+        let dir = std::env::temp_dir().join(format!("g19-signal-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("timer.json");
+        let mut p = PluginApplet::new("timer", "Timer", None);
+        p.file = file.clone();
+        assert_eq!(p.signals(), Signals::default());
+        std::fs::write(
+            &file,
+            r##"{"titel":"Timer","inhalt":[],"beleuchtung":"#ff0000","zeigen":true}"##,
+        )
+        .unwrap();
+        let s = p.signals();
+        assert_eq!(s.backlight, Some([255, 0, 0]));
+        assert!(s.focus);
+        // „zeigen“ nur einmal je Inhalt, die Farbe bleibt
+        let s = p.signals();
+        assert!(!s.focus);
+        assert_eq!(s.backlight, Some([255, 0, 0]));
+        // abgelaufene Farbe gilt nicht mehr
+        p.modified = Some(SystemTime::now() - Duration::from_secs(10));
+        p.state = State::Ready {
+            screen: serde_json::from_str(r##"{"titel":"T","beleuchtung":"#ff0000"}"##).unwrap(),
+            images: vec![],
+        };
+        let modified = p.modified;
+        // reload sieht eine andere Zeit, daher Datei-Zeit nachstellen
+        let f = std::fs::File::options().write(true).open(&file).unwrap();
+        f.set_modified(modified.unwrap()).unwrap();
+        assert_eq!(p.signals().backlight, None);
+        std::fs::remove_dir_all(&dir).ok();
+    }
 
     #[test]
     fn colours() {
@@ -466,6 +552,7 @@ mod tests {
                     ],
                 },
             ],
+            ..Default::default()
         });
         assert_eq!(p.title(), "Titel");
         if let State::Ready { images, .. } = &p.state {

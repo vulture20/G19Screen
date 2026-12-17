@@ -1,0 +1,54 @@
+# G19Screen-Plugin „Spritpreise“ (mitgeliefert)
+id = "spritpreise"
+name = "Spritpreise"
+beschreibung = "Aktuelle Preise der Tankstellen in deiner Nähe, die günstigste oben (Deutschland, Daten von Tankerkönig)"
+befehl = "spritpreise.exe"
+
+[[einstellung]]
+schluessel = "api_schluessel"
+bezeichnung = "API-Schlüssel"
+hilfe = "Kostenloser Schlüssel von Tankerkönig (onboarding.tankerkoenig.de)."
+typ = "text"
+standard = ""
+geheim = true
+
+[[einstellung]]
+schluessel = "ort"
+bezeichnung = "Ort"
+hilfe = "Ort oder Postleitzahl, z. B. „Augsburg“, oder Koordinaten wie „48.37, 10.89“."
+typ = "text"
+standard = ""
+platzhalter = "z. B. Augsburg oder 48.37, 10.89"
+
+[[einstellung]]
+schluessel = "umkreis"
+bezeichnung = "Umkreis"
+typ = "zahl"
+min = 1
+max = 25
+standard = 5
+einheit = "km"
+
+[[einstellung]]
+schluessel = "sorte"
+bezeichnung = "Sorte"
+hilfe = "Mit Links und Rechts am Display umschaltbar."
+typ = "auswahl"
+standard = "e10"
+optionen = [["e5", "Super E5"], ["e10", "Super E10"], ["diesel", "Diesel"]]
+
+[[einstellung]]
+schluessel = "geschlossene"
+bezeichnung = "Geschlossene Tankstellen zeigen"
+typ = "schalter"
+standard = false
+
+[[einstellung]]
+schluessel = "intervall"
+bezeichnung = "Aktualisieren alle"
+hilfe = "Tankerkönig erlaubt höchstens eine Abfrage alle 5 Minuten. Abgefragt wird nur, solange das Applet zu sehen ist."
+typ = "zahl"
+min = 5
+max = 120
+standard = 10
+einheit = "min"

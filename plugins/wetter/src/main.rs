@@ -299,6 +299,7 @@ fn screen(place: &Place, f: &Forecast, hourly: bool) -> Screen {
     Screen {
         titel: format!("Wetter · {}", place.name),
         inhalt,
+        ..Default::default()
     }
 }
 
@@ -318,6 +319,7 @@ fn message(title: &str, lines: &[&str]) -> Screen {
     Screen {
         titel: title.into(),
         inhalt,
+        ..Default::default()
     }
 }
 

@@ -7,6 +7,24 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [0.6.0] - 2026-12-17
+
+### Hinzugefügt
+
+- Plugin-Schnittstelle: Plugins können die Tastenbeleuchtung vorübergehend
+  färben (`beleuchtung`, gilt 5 Sekunden ab dem Senden) und ihr Applet nach
+  vorn holen (`zeigen`), auch vom Desktop aus.
+- Plugin „Timer“ (mitgeliefert): Countdown, Stoppuhr mit Zwischenzeiten und
+  Pomodoro. Bei Ablauf blinkt die Tastenbeleuchtung in der eingestellten
+  Farbe und das Applet kommt nach vorn; jede Taste beendet den Alarm.
+- Plugin „Abfahrten“ (mitgeliefert): die nächsten Abfahrten an einer oder
+  mehreren Haltestellen mit Linie, Ziel, Gleis, Verspätung und Ausfällen.
+  Daten von Transitous; optionaler Fußweg blendet nicht mehr erreichbare
+  Abfahrten aus.
+- Plugin „Spritpreise“ (mitgeliefert): aktuelle Preise der Tankstellen im
+  Umkreis über Tankerkönig, günstigste hervorgehoben; Sorte und Sortierung
+  am Display umschaltbar, ohne erneute Abfrage.
+
 ## [0.5.0] - 2026-12-17
 
 ### Hinzugefügt
@@ -166,7 +184,8 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 - `THIRD_PARTY_NOTICES.md`, Abschnitt „Credits und Fremdprojekte“ in der
   README sowie SPDX- und Herkunftshinweise in allen Quelldateien.
 
-[Unveröffentlicht]: https://github.com/vulture20/G19Screen/compare/v0.5.0...HEAD
+[Unveröffentlicht]: https://github.com/vulture20/G19Screen/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/vulture20/G19Screen/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/vulture20/G19Screen/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/vulture20/G19Screen/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/vulture20/G19Screen/compare/v0.2.0...v0.3.0

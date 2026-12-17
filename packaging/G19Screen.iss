@@ -3,7 +3,7 @@
 ; Copyright (C) 2026 G19Screen-Mitwirkende
 ;
 ; Inno-Setup-Skript für den G19Screen-Installer. Wird von der CI gebaut:
-;   ISCC /DAppVersion=0.5.0 /DSourceDir=..\package /O..\dist G19Screen.iss
+;   ISCC /DAppVersion=0.6.0 /DSourceDir=..\package /O..\dist G19Screen.iss
 ;
 ; Ablauf bei Installation und Update:
 ;   1. Laufenden Dienst stoppen und austragen (nur bei Update)
