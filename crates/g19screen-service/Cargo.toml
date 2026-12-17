@@ -13,3 +13,6 @@ g19-usb = { path = "../g19-usb" }
 g19screen-ipc = { path = "../g19screen-ipc" }
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-service = "0.8"
