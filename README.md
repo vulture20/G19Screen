@@ -10,8 +10,9 @@ Bildschirm erscheint. Später lassen sich darauf Applets anzeigen, z. B.
 CPU-/GPU-Last und -Temperatur oder der Druckfortschritt von OctoPrint, und die
 G-, M- und L-Tasten können frei belegt werden.
 
-> ⚠️ **Projektstatus: frühe Entwicklung.** Das Display funktioniert als
-> Monitor, Tastenbelegung und Applets folgen mit Schritt 4.
+> ⚠️ **Projektstatus: frühe Entwicklung.** Display als Monitor, Applets,
+> G-Tasten und Einstellungsfenster funktionieren. Weitere Applets und eine
+> Plugin-Schnittstelle folgen.
 
 ## Inhalt
 
@@ -139,6 +140,14 @@ Eingebaute Applets:
 | Uhr | Uhrzeit, Fortschritt der Minute und Datum |
 | System | CPU-Last gesamt und je Kern, CPU-Temperatur (falls Windows sie liefert), Arbeitsspeicher, Laufzeit |
 
+Applets mit eigenen Einstellungen haben in den Einstellungen auf der Seite
+**Applets** einen Knopf **Einstellungen**:
+
+| Applet | Einstellungen |
+|---|---|
+| Uhr | Sekundenbalken ein/aus; Datum lang („Donnerstag, 17. Dezember 2026“), kurz („Do, 17.12.2026“) oder aus |
+| System | Balken je CPU-Kern ein/aus |
+
 <p align="center">
   <img src="assets/applet-uhr.png" alt="Applet Uhr" width="320">
   <img src="assets/applet-system.png" alt="Applet System" width="320">
@@ -172,12 +181,16 @@ im Startmenü oder mit der **Menü-Taste** neben dem Display.
 |---|---|
 | G-Tasten | Belegung von G1–G12 für M1, M2 und M3; Kürzel lassen sich per „Aufnehmen“ einfach drücken |
 | Anzeige | Helligkeit, Startansicht (Desktop oder Applets), Farbe und Helligkeit der Tastenbeleuchtung |
-| Applets | Applets hinzufügen, entfernen, ein- und ausschalten, Reihenfolge, automatischer Wechsel |
+| Applets | Applets hinzufügen, entfernen, ein- und ausschalten, Reihenfolge, automatischer Wechsel, Einstellungen je Applet |
 | Updates | nach einer neuen Version suchen und sie installieren |
 | Info | Version, Autor, Lizenz, Credits und Fremdprojekte |
 
 Nach **Speichern** übernehmen Dienst und Tasten-Helfer die Änderungen innerhalb
 weniger Sekunden, ohne Neustart.
+
+<p align="center">
+  <img src="assets/applet-einstellungen.png" alt="Einstellungen eines Applets" width="480">
+</p>
 
 <p align="center"><img src="assets/einstellungen.png" alt="Einstellungsfenster" width="720"></p>
 

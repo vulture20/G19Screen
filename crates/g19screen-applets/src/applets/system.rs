@@ -6,6 +6,7 @@
 //! Laufzeit und, falls Windows sie liefert, CPU-Temperatur.
 
 use chrono::{DateTime, Local};
+use g19screen_config::AppletSettings;
 
 use super::de_number;
 use crate::{
@@ -93,6 +94,8 @@ impl SystemSource for SysinfoSource {
 pub struct System<S> {
     source: S,
     sample: SystemSample,
+    /// Balken je CPU-Kern zeigen.
+    cores: bool,
 }
 
 impl<S: SystemSource> System<S> {
@@ -100,7 +103,14 @@ impl<S: SystemSource> System<S> {
         Self {
             source,
             sample: SystemSample::default(),
+            cores: true,
         }
+    }
+
+    /// Übernimmt die Einstellungen aus `[applet.system]`.
+    pub fn with_settings(mut self, s: &AppletSettings) -> Self {
+        self.cores = s.bool("kerne");
+        self
     }
 }
 
@@ -160,13 +170,15 @@ impl<S: SystemSource> Applet for System<S> {
         let f = s.cpu / 100.0;
         c.bar(a.x, y, a.w, 8.0, f, theme::load_color(f), theme::TRACK);
 
-        // Kerne als senkrechte Balken
+        // Kerne als senkrechte Balken; ohne sie rückt der Rest zusammen
+        // und die Abstände werden größer.
         y += 18.0;
-        let core_h = 40.0;
+        let core_h = if self.cores { 40.0 } else { 0.0 };
+        let cores = if self.cores { s.cores.as_slice() } else { &[] };
         let n = s.cores.len().clamp(1, 64);
         let gap = if n > 24 { 2.0 } else { 3.0 };
         let w = ((a.w - gap * (n as f32 - 1.0)) / n as f32).max(1.0);
-        for (i, load) in s.cores.iter().take(n).enumerate() {
+        for (i, load) in cores.iter().take(n).enumerate() {
             let x = a.x + i as f32 * (w + gap);
             let f = (load / 100.0).clamp(0.0, 1.0);
             c.rounded_rect(x, y, w, core_h, 2.0, theme::PANEL);
@@ -175,7 +187,7 @@ impl<S: SystemSource> Applet for System<S> {
         }
 
         // Arbeitsspeicher
-        y += core_h + 26.0;
+        y += core_h + if self.cores { 26.0 } else { 36.0 };
         c.text(a.x, y, "RAM", label);
         let used = gib(s.mem_used);
         let total = gib(s.mem_total);
@@ -202,7 +214,7 @@ impl<S: SystemSource> Applet for System<S> {
         );
 
         // Laufzeit
-        y += 32.0;
+        y += if self.cores { 32.0 } else { 44.0 };
         c.text(a.x, y, "Laufzeit", label);
         c.text(
             right,

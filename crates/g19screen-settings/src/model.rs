@@ -5,20 +5,14 @@
 //! Bearbeitbarer Zustand des Fensters und Umwandlung in die Einstellungen.
 
 use eframe::egui;
+use std::collections::{BTreeMap, BTreeSet};
+
 use g19screen_config::{
     action::{Key, Modifier, NamedKey},
-    Action, Config, Shortcut, Start,
+    catalog::{self, AppletInfo, CATALOG},
+    toml::Table,
+    Action, AppletSettings, Config, Shortcut, Start,
 };
-
-/// Bekannte Applets: Kennung, Titel, Beschreibung.
-pub const APPLETS: &[(&str, &str, &str)] = &[
-    ("uhr", "Uhr", "Uhrzeit, Fortschritt der Minute und Datum"),
-    (
-        "system",
-        "System",
-        "CPU-Last, Temperatur, Arbeitsspeicher und Laufzeit",
-    ),
-];
 
 pub const SHORTCUT_HELP: &str = "Tasten mit + verbinden, z. B. Strg+Umschalt+M oder Alt+F4.\n\
 Umschalttasten: Strg, Umschalt, Alt, AltGr, Win\n\
@@ -75,7 +69,7 @@ impl Default for Entry {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Model {
     pub profiles: [[Entry; 12]; 3],
     pub brightness: u8,
@@ -87,6 +81,12 @@ pub struct Model {
     pub applets: Vec<(String, bool)>,
     /// Sekunden bis zum automatischen Wechsel, 0 = aus.
     pub rotation: u32,
+    /// Einstellungen je Applet: für bekannte Applets vollständig und geprüft,
+    /// für unbekannte unverändert aus der Datei (gehen beim Speichern nicht
+    /// verloren).
+    pub applet_settings: BTreeMap<String, Table>,
+    /// Applets, die schon einen Abschnitt in der Datei haben.
+    stored_settings: BTreeSet<String>,
 }
 
 impl Default for Model {
@@ -135,6 +135,17 @@ impl Model {
             }
         }
 
+        let mut applet_settings: BTreeMap<String, Table> = cfg
+            .applet
+            .iter()
+            .filter(|(id, _)| catalog::info(id).is_none())
+            .map(|(id, t)| (id.clone(), t.clone()))
+            .collect();
+        for info in CATALOG.iter().filter(|a| !a.settings.is_empty()) {
+            let s = cfg.applet_settings(info.id).expect("im Verzeichnis");
+            applet_settings.insert(info.id.to_string(), s.table().clone());
+        }
+
         Self {
             profiles,
             brightness: cfg.anzeige.helligkeit,
@@ -144,16 +155,24 @@ impl Model {
             backlight_brightness: cfg.tastatur.helligkeit.min(100),
             applets,
             rotation: cfg.applets.rotation,
+            applet_settings,
+            stored_settings: cfg.applet.keys().map(|k| k.to_lowercase()).collect(),
         }
     }
 
+    /// Setzt die Einstellungen eines Applets auf die Standardwerte.
+    pub fn reset_applet(&mut self, info: &AppletInfo) {
+        self.applet_settings.insert(
+            info.id.to_string(),
+            AppletSettings::resolve(info, None).table().clone(),
+        );
+    }
+
     /// Applets, die noch hinzugefügt werden können.
-    pub fn addable_applets(
-        &self,
-    ) -> impl Iterator<Item = &'static (&'static str, &'static str, &'static str)> + '_ {
-        APPLETS
+    pub fn addable_applets(&self) -> impl Iterator<Item = &'static AppletInfo> + '_ {
+        CATALOG
             .iter()
-            .filter(|(id, _, _)| !self.applets.iter().any(|(a, _)| a == id))
+            .filter(|info| !self.applets.iter().any(|(a, _)| a == info.id))
     }
 
     pub fn profile_mut(&mut self, m: u8) -> &mut [Entry; 12] {
@@ -180,6 +199,20 @@ impl Model {
             .map(|(id, _)| id.clone())
             .collect();
         cfg.applets.rotation = self.rotation;
+        // Abschnitte nur schreiben, wenn sie schon da waren oder etwas vom
+        // Standard abweicht, damit config.toml übersichtlich bleibt.
+        cfg.applet = self
+            .applet_settings
+            .iter()
+            .filter(|(id, t)| match catalog::info(id) {
+                Some(info) => {
+                    self.stored_settings.contains(*id)
+                        || *t != AppletSettings::resolve(info, None).table()
+                }
+                None => true,
+            })
+            .map(|(id, t)| (id.clone(), t.clone()))
+            .collect();
 
         for (m, entries) in self.profiles.iter().enumerate() {
             let profile = match m {
@@ -331,11 +364,37 @@ mod tests {
     }
 
     #[test]
+    fn applet_settings_only_written_when_changed() {
+        let mut m = Model::default();
+        assert!(m.to_config().unwrap().applet.is_empty());
+
+        m.applet_settings
+            .get_mut("uhr")
+            .unwrap()
+            .insert("datum".into(), "kurz".into());
+        let cfg = m.to_config().unwrap();
+        assert_eq!(cfg.applet_settings("uhr").unwrap().text("datum"), "kurz");
+        assert!(!cfg.applet.contains_key("system"));
+
+        // einmal gespeichert, bleibt der Abschnitt auch mit Standardwerten
+        let mut back = Model::from_config(&cfg);
+        back.reset_applet(catalog::info("uhr").unwrap());
+        assert!(back.to_config().unwrap().applet.contains_key("uhr"));
+    }
+
+    #[test]
+    fn unknown_applet_sections_survive() {
+        let cfg = Config::parse("[applet.fremd]\nx = 1\n").unwrap();
+        let back = Model::from_config(&cfg).to_config().unwrap();
+        assert_eq!(back.applet.get("fremd"), cfg.applet.get("fremd"));
+    }
+
+    #[test]
     fn removed_applets_can_be_added_again() {
         let mut m = Model::default();
         assert_eq!(m.addable_applets().count(), 0);
         m.applets.remove(0);
-        assert_eq!(m.addable_applets().next().map(|a| a.0), Some("uhr"));
+        assert_eq!(m.addable_applets().next().map(|a| a.id), Some("uhr"));
     }
 
     #[test]

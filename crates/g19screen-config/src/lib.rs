@@ -10,6 +10,7 @@
 //! Neustart übernommen.
 
 pub mod action;
+pub mod catalog;
 
 use std::{
     collections::BTreeMap,
@@ -21,6 +22,8 @@ use anyhow::{bail, Context, Result};
 use serde::Deserialize;
 
 pub use action::{Action, Shortcut};
+pub use catalog::AppletSettings;
+pub use toml;
 
 /// Vorlage mit Erklärungen, wird beim ersten Start geschrieben.
 pub const TEMPLATE: &str = r#"# Einstellungen für G19Screen
@@ -57,6 +60,14 @@ inaktiv = []
 # Automatisch alle so viele Sekunden zum nächsten Applet wechseln (0 = aus).
 rotation = 0
 
+# Einstellungen einzelner Applets stehen in eigenen Abschnitten. Am
+# bequemsten änderst du sie im Einstellungsfenster über „Einstellungen“
+# neben dem Applet. Beispiel:
+#
+# [applet.uhr]
+# sekunden = true        Sekundenbalken unter der Uhrzeit
+# datum = "lang"         "lang", "kurz" oder "aus"
+
 # Belegung der G-Tasten. Mit M1, M2 und M3 wählst du eine von drei
 # Belegungen; die LED der gewählten M-Taste leuchtet.
 #
@@ -90,6 +101,22 @@ pub struct Config {
     pub tastatur: Keyboard,
     pub applets: Applets,
     pub tasten: KeyBindings,
+    /// Einstellungen je Applet, Abschnitte `[applet.<kennung>]`.
+    pub applet: BTreeMap<String, toml::Table>,
+}
+
+impl Config {
+    /// Geprüfte Einstellungen eines eingebauten Applets, ergänzt um
+    /// Standardwerte. `None` für unbekannte Kennungen.
+    pub fn applet_settings(&self, id: &str) -> Option<AppletSettings> {
+        let info = catalog::info(id)?;
+        let stored = self
+            .applet
+            .iter()
+            .find(|(k, _)| k.eq_ignore_ascii_case(info.id))
+            .map(|(_, t)| t);
+        Some(AppletSettings::resolve(info, stored))
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -376,6 +403,33 @@ pub fn update_text(text: &str, cfg: &Config) -> Result<String> {
     );
     applets["rotation"] = value(i64::from(cfg.applets.rotation));
 
+    if !cfg.applet.is_empty() {
+        let applet = table(root, "applet")?;
+        applet.set_implicit(true);
+        for (id, values) in &cfg.applet {
+            let t = table(applet, id)?;
+            let old: Vec<String> = t.iter().map(|(k, _)| k.to_string()).collect();
+            for k in old.iter().filter(|k| !values.contains_key(*k)) {
+                t.remove(k);
+            }
+            for (k, v) in values {
+                let v: toml_edit::Value = v
+                    .to_string()
+                    .parse()
+                    .with_context(|| format!("[applet.{id}] {k}: Wert nicht darstellbar"))?;
+                match t.get_mut(k).and_then(Item::as_value_mut) {
+                    // Kommentar am Wert behalten
+                    Some(old) => {
+                        let decor = old.decor().clone();
+                        *old = v;
+                        *old.decor_mut() = decor;
+                    }
+                    None => t[k] = value(v),
+                }
+            }
+        }
+    }
+
     let tasten = table(root, "tasten")?;
     tasten.set_implicit(true);
     for m in 1..=3u8 {
@@ -534,5 +588,25 @@ mod tests {
         assert_eq!(k.effective_color(), Some([255, 100, 0]));
         k.beleuchtung = None;
         assert_eq!(k.effective_color(), None);
+    }
+
+    #[test]
+    fn applet_settings_roundtrip() {
+        let mut cfg = Config::default();
+        assert!(cfg.applet_settings("uhr").unwrap().bool("sekunden"));
+        assert!(cfg.applet_settings("gibtsnicht").is_none());
+
+        let t: toml::Table = toml::from_str("sekunden = false\ndatum = \"kurz\"").unwrap();
+        cfg.applet.insert("uhr".into(), t);
+        let text = update_text(TEMPLATE, &cfg).unwrap();
+        assert!(text.contains("[applet.uhr]"), "{text}");
+        let back = Config::parse(&text).unwrap();
+        assert_eq!(back, cfg);
+        let s = back.applet_settings("Uhr").unwrap();
+        assert!(!s.bool("sekunden"));
+        assert_eq!(s.text("datum"), "kurz");
+
+        // zweites Speichern ändert nichts
+        assert_eq!(update_text(&text, &back).unwrap(), text);
     }
 }

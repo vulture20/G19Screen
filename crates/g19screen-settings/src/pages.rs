@@ -6,8 +6,13 @@
 
 use eframe::egui::{self, RichText};
 
+use g19screen_config::{
+    catalog::{self, SettingKind},
+    toml::Value,
+};
+
 use crate::{
-    model::{self, ActionKind, APPLETS},
+    model::{self, ActionKind},
     open, App, ACCENT, ERROR,
 };
 
@@ -182,19 +187,31 @@ pub fn applets(app: &mut App, ui: &mut egui::Ui) {
     let m = &mut app.model;
     let mut swap = None;
     let mut remove = None;
+    let mut settings = None;
     let n = m.applets.len();
     egui::Grid::new("applets")
         .num_columns(5)
-        .spacing([12.0, 8.0])
+        .spacing([10.0, 10.0])
         .show(ui, |ui| {
             for (i, (id, enabled)) in m.applets.iter_mut().enumerate() {
-                let (title, desc) = APPLETS
-                    .iter()
-                    .find(|(a, _, _)| a == id)
-                    .map_or((id.as_str(), "unbekanntes Applet"), |(_, t, d)| (*t, *d));
-                ui.checkbox(enabled, RichText::new(title).strong())
-                    .on_hover_text("aktiv");
-                ui.weak(desc);
+                let info = catalog::info(id);
+                let (title, desc) = info.map_or((id.as_str(), "unbekanntes Applet"), |i| {
+                    (i.name, i.description)
+                });
+                ui.vertical(|ui| {
+                    ui.set_max_width(300.0);
+                    ui.checkbox(enabled, RichText::new(title).strong())
+                        .on_hover_text("aktiv");
+                    ui.add(egui::Label::new(RichText::new(desc).small().weak()).wrap());
+                });
+                let has_settings = info.is_some_and(|i| !i.settings.is_empty());
+                if ui
+                    .add_enabled(has_settings, egui::Button::new("Einstellungen"))
+                    .on_disabled_hover_text("Dieses Applet hat keine Einstellungen.")
+                    .clicked()
+                {
+                    settings = info.map(|i| i.id);
+                }
                 if ui.add_enabled(i > 0, egui::Button::new("Hoch")).clicked() {
                     swap = Some((i, i - 1));
                 }
@@ -213,6 +230,10 @@ pub fn applets(app: &mut App, ui: &mut egui::Ui) {
     if let Some((a, b)) = swap {
         m.applets.swap(a, b);
     }
+    if settings.is_some() {
+        app.applet_dialog = settings;
+    }
+    let m = &mut app.model;
     if let Some(i) = remove {
         m.applets.remove(i);
     }
@@ -226,17 +247,18 @@ pub fn applets(app: &mut App, ui: &mut egui::Ui) {
         ui.add_enabled_ui(!addable.is_empty(), |ui| {
             let selected = app
                 .add_choice
-                .filter(|c| addable.iter().any(|(id, _, _)| id == c))
-                .or_else(|| addable.first().map(|a| a.0));
+                .filter(|c| addable.iter().any(|a| a.id == *c))
+                .or_else(|| addable.first().map(|a| a.id));
             app.add_choice = selected;
             let label = selected
-                .and_then(|s| addable.iter().find(|a| a.0 == s))
-                .map_or("—", |a| a.1);
+                .and_then(|s| addable.iter().find(|a| a.id == s))
+                .map_or("—", |a| a.name);
             egui::ComboBox::from_id_salt("add")
                 .selected_text(label)
                 .show_ui(ui, |ui| {
-                    for (id, title, _) in &addable {
-                        ui.selectable_value(&mut app.add_choice, Some(*id), *title);
+                    for a in &addable {
+                        ui.selectable_value(&mut app.add_choice, Some(a.id), a.name)
+                            .on_hover_text(a.description);
                     }
                 });
             if ui.button("Hinzufügen").clicked() {
@@ -361,4 +383,106 @@ pub fn info(ui: &mut egui::Ui) {
     });
     ui.add_space(10.0);
     ui.weak("Logitech und G19 sind Marken von Logitech. Dieses Projekt steht in keiner Verbindung zu Logitech.");
+}
+
+/// Fenster mit den Einstellungen eines Applets. Änderungen landen im Modell
+/// und werden wie alles andere mit „Speichern“ übernommen.
+pub fn applet_settings(app: &mut App, ctx: &egui::Context) {
+    let Some(info) = app.applet_dialog.and_then(catalog::info) else {
+        return;
+    };
+    let mut close = false;
+    let modal = egui::Modal::new(egui::Id::unique("applet-settings")).show(ctx, |ui| {
+        ui.set_width(420.0);
+        ui.heading(format!("Einstellungen: {}", info.name));
+        ui.weak(info.description);
+        ui.add_space(12.0);
+        let values = app
+            .model
+            .applet_settings
+            .entry(info.id.to_string())
+            .or_default();
+        egui::Grid::new("applet-settings-grid")
+            .num_columns(2)
+            .spacing([16.0, 10.0])
+            .show(ui, |ui| {
+                for s in info.settings {
+                    let label = ui.label(s.label);
+                    if !s.help.is_empty() {
+                        label.on_hover_text(s.help);
+                    }
+                    let v = values
+                        .entry(s.key.to_string())
+                        .or_insert_with(|| s.default_value());
+                    if s.sanitize(Some(v)) != *v {
+                        *v = s.default_value();
+                    }
+                    setting_widget(ui, s, v);
+                    ui.end_row();
+                }
+            });
+        ui.add_space(16.0);
+        ui.horizontal(|ui| {
+            if ui.button("Standardwerte").clicked() {
+                app.model.reset_applet(info);
+            }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui.button(RichText::new("Fertig").strong()).clicked() {
+                    close = true;
+                }
+            });
+        });
+        ui.add_space(4.0);
+        ui.weak("Wirksam nach „Speichern“ im Hauptfenster.");
+    });
+    if close || modal.should_close() {
+        app.applet_dialog = None;
+    }
+}
+
+fn setting_widget(ui: &mut egui::Ui, s: &catalog::Setting, v: &mut Value) {
+    let resp = match (s.kind, v) {
+        (SettingKind::Bool { .. }, Value::Boolean(b)) => ui.checkbox(b, ""),
+        (
+            SettingKind::Number {
+                min, max, suffix, ..
+            },
+            Value::Integer(n),
+        ) => ui.add(egui::DragValue::new(n).range(min..=max).suffix(suffix)),
+        (
+            SettingKind::Text {
+                placeholder,
+                secret,
+                ..
+            },
+            Value::String(t),
+        ) => ui.add(
+            egui::TextEdit::singleline(t)
+                .password(secret)
+                .hint_text(placeholder)
+                .desired_width(260.0),
+        ),
+        (SettingKind::Choice { options, .. }, Value::String(t)) => {
+            let shown = options
+                .iter()
+                .find(|(val, _)| val == t)
+                .map_or(t.as_str(), |(_, name)| *name)
+                .to_string();
+            egui::ComboBox::from_id_salt(s.key)
+                .selected_text(shown)
+                .width(260.0)
+                .show_ui(ui, |ui| {
+                    for (val, name) in options {
+                        if ui.selectable_label(t == val, *name).clicked() {
+                            *t = (*val).to_string();
+                        }
+                    }
+                })
+                .response
+        }
+        _ => ui.label("—"),
+    };
+    if !s.help.is_empty() {
+        resp.on_hover_text(s.help);
+    }
 }
