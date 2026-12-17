@@ -20,7 +20,10 @@ use g19_protocol::{
     keys::Keys,
 };
 use g19_usb::G19;
-use g19screen_applets::{HostEvent, Mode};
+use g19screen_applets::{
+    applets::plugin::{Notify, Signal},
+    HostEvent, Mode,
+};
 use g19screen_ipc::{
     key_pipe::KeyEventServer, keys::KeyEvent, windows_shm::SharedFrameReader, FrameData,
 };
@@ -204,7 +207,6 @@ pub fn run_loop(fps: u32, stop: &AtomicBool) {
         }
     };
     log!("Einstellungen: {}", config_file.path().display());
-    let mut host = applets::build_host(&cfg, applets::start_mode(&cfg), log);
     let mut profile: u8 = 1;
     let key_server = match KeyEventServer::start() {
         Ok(s) => Some(s),
@@ -213,6 +215,19 @@ pub fn run_loop(fps: u32, stop: &AtomicBool) {
             None
         }
     };
+    // Rückmeldungen der Plugin-Applets (Tasten, Sichtbarkeit) an den Tasten-Helfer
+    let plugin_tx = key_server.as_ref().map(KeyEventServer::sender);
+    let notify = || -> Option<Notify> {
+        let tx = plugin_tx.clone()?;
+        Some(Box::new(move |id: &str, sig: Signal| {
+            let plugin = id.to_string();
+            let _ = tx.send(match sig {
+                Signal::Key(key) => KeyEvent::PluginKey { plugin, key },
+                Signal::Visible(visible) => KeyEvent::PluginVisible { plugin, visible },
+            });
+        }))
+    };
+    let mut host = applets::build_host(&cfg, applets::start_mode(&cfg), log, notify);
     let mut last_config_check = Instant::now();
 
     let mut device: Option<Device> = None;
@@ -240,7 +255,7 @@ pub fn run_loop(fps: u32, stop: &AtomicBool) {
                         if applets::needs_rebuild(&cfg, &new) {
                             // beim angezeigten Applet bleiben, wenn es noch da ist
                             let shown = host.current_id();
-                            host = applets::build_host(&new, host.mode(), log);
+                            host = applets::build_host(&new, host.mode(), log, notify);
                             if let Some(id) = shown {
                                 host.show(id);
                             }

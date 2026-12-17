@@ -1,0 +1,12 @@
+[package]
+name = "g19screen-plugin"
+description = "Plugin-Schnittstelle von G19Screen: Protokoll und Hilfen für Plugins in Rust"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

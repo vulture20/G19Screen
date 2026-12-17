@@ -214,9 +214,27 @@ const CLAUDE: AppletInfo = AppletInfo {
 /// Alle eingebauten Applets in Standardreihenfolge.
 pub const CATALOG: &[AppletInfo] = &[CLOCK, SYSTEM, GPU, OCTOPRINT, CLAUDE];
 
-/// Sucht ein Applet anhand seiner Kennung (Groß-/Kleinschreibung egal).
+/// Sucht ein eingebautes Applet oder installiertes Plugin anhand seiner
+/// Kennung (Groß-/Kleinschreibung egal).
 pub fn info(id: &str) -> Option<&'static AppletInfo> {
+    builtin(id).or_else(|| crate::plugins::find(id).map(|p| p.info))
+}
+
+/// Nur eingebaute Applets.
+pub fn builtin(id: &str) -> Option<&'static AppletInfo> {
     CATALOG.iter().find(|a| a.id.eq_ignore_ascii_case(id))
+}
+
+/// Eingebaute Applets und danach installierte Plugins.
+pub fn all() -> impl Iterator<Item = &'static AppletInfo> {
+    CATALOG
+        .iter()
+        .chain(crate::plugins::installed().iter().map(|p| p.info))
+}
+
+/// Ist das ein Plugin (kein eingebautes Applet)?
+pub fn is_plugin(id: &str) -> bool {
+    builtin(id).is_none()
 }
 
 /// Vollständige, geprüfte Einstellungen eines Applets: Werte aus der Datei,

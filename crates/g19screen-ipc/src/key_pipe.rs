@@ -141,6 +141,11 @@ impl KeyEventServer {
     pub fn send(&self, ev: KeyEvent) {
         let _ = self.tx.send(ev);
     }
+
+    /// Kanal zum Verschicken, z. B. für Plugin-Applets.
+    pub fn sender(&self) -> mpsc::Sender<KeyEvent> {
+        self.tx.clone()
+    }
 }
 
 /// Client im Tasten-Helfer.

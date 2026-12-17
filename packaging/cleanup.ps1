@@ -12,6 +12,7 @@ New-Item -ItemType Directory -Force $logDir | Out-Null
 Start-Transcript -Path (Join-Path $logDir 'uninstall.log') -Force | Out-Null
 
 Stop-Process -Name g19screen-agent, g19screen-settings -Force -ErrorAction SilentlyContinue
+Get-Process | Where-Object { $_.Path -like "$dir\plugins\*" } | Stop-Process -Force -ErrorAction SilentlyContinue
 & "$dir\g19screen-service.exe" uninstall-service
 & "$dir\g19screen-setup.exe" uninstall
 

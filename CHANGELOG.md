@@ -7,6 +7,29 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [0.4.0] - 2026-12-17
+
+### Hinzugefügt
+
+- Plugin-Schnittstelle: Applets als eigene Programme in beliebiger Sprache.
+  Ein Plugin beschreibt sich in `plugin.toml` (Name, Programm, Einstellungen)
+  und tauscht mit G19Screen Zeilen JSON über Standardein- und -ausgabe aus:
+  Start mit Einstellungen, Tasten, Sichtbarkeit hin, Bildschirminhalt aus
+  Text, Werten, Balken, Verläufen, Bildern und Spalten zurück. Der
+  Tasten-Helfer startet Plugins nur, solange sie in der Applet-Liste stehen,
+  und startet abgestürzte mit wachsender Pause neu. Anleitung mit Beispiel
+  in `docs/plugins.md`, Bibliothek für Rust in `crates/g19screen-plugin`.
+- Einstellungen: Plugins erscheinen wie eingebaute Applets beim Hinzufügen
+  und mit ihren Einstellungen; Knopf „Ordner für eigene Plugins“ und Anzeige
+  fehlerhafter `plugin.toml`.
+- Plugin „Wetter“ (mitgeliefert): aktuelles Wetter mit Symbol, gefühlter
+  Temperatur, Feuchte und Wind sowie die nächsten Stunden; OK wechselt zur
+  Vorhersage der nächsten Tage. Daten von Open-Meteo ohne Anmeldung; Ort,
+  Einheit und Abrufabstand einstellbar.
+- Installer: verpackt und signiert mitgelieferte Plugins, beendet laufende
+  Plugins vor einem Update und entfernt bei der Deinstallation auch deren
+  Daten.
+
 ## [0.3.0] - 2026-12-17
 
 ### Hinzugefügt
@@ -122,7 +145,8 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 - `THIRD_PARTY_NOTICES.md`, Abschnitt „Credits und Fremdprojekte“ in der
   README sowie SPDX- und Herkunftshinweise in allen Quelldateien.
 
-[Unveröffentlicht]: https://github.com/vulture20/G19Screen/compare/v0.3.0...HEAD
+[Unveröffentlicht]: https://github.com/vulture20/G19Screen/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/vulture20/G19Screen/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/vulture20/G19Screen/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/vulture20/G19Screen/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/vulture20/G19Screen/releases/tag/v0.1.0

@@ -11,8 +11,8 @@ CPU-/GPU-Last und -Temperatur oder der Druckfortschritt von OctoPrint, und die
 G-, M- und L-Tasten können frei belegt werden.
 
 > ⚠️ **Projektstatus: frühe Entwicklung.** Display als Monitor, Applets,
-> G-Tasten und Einstellungsfenster funktionieren. Weitere Applets und eine
-> Plugin-Schnittstelle folgen.
+> G-Tasten, Einstellungsfenster und Plugins funktionieren. Weitere Plugins
+> folgen.
 
 ## Inhalt
 
@@ -183,6 +183,29 @@ Schlüssel selbst wird nicht gespeichert und nicht erneuert. Meldet das Applet
   <img src="assets/applet-claude.png" alt="Applet Claude" width="320">
 </p>
 
+### Plugins
+
+Plugins sind Applets als eigene Programme. Sie erscheinen in den
+Einstellungen wie die eingebauten Applets und lassen sich genauso
+hinzufügen und einstellen. Gestartet werden sie vom Tasten-Helfer, und zwar
+nur, solange sie in der Applet-Liste stehen.
+
+Mitgelieferte Plugins:
+
+| Name | Zeigt | Einstellungen |
+|---|---|---|
+| Wetter | aktuelles Wetter mit Symbol, Temperatur, gefühlter Temperatur, Wind und Luftfeuchte, dazu die nächsten Stunden; **OK** wechselt zur Vorhersage der nächsten Tage. Daten von [Open-Meteo](https://open-meteo.com/), ohne Anmeldung | Ort, Grad Celsius oder Fahrenheit, Abrufabstand (Standard 15 Minuten) |
+
+Eigene Plugins legst du in `%LOCALAPPDATA%\G19Screen\plugins` ab; der Knopf
+**Ordner für eigene Plugins** auf der Seite **Applets** öffnet ihn. Wie ein
+Plugin aufgebaut ist, steht mit Beispiel in der
+[Plugin-Anleitung](docs/plugins.md). Plugins laufen mit deinen Rechten;
+installiere nur Plugins, denen du vertraust.
+
+<p align="center">
+  <img src="assets/applet-wetter.png" alt="Plugin Wetter" width="320">
+</p>
+
 ## G-Tasten belegen
 
 G1 bis G12 lassen sich frei belegen, und zwar dreimal: Mit **M1**, **M2** und
@@ -350,14 +373,19 @@ crates/
   g19screen-driver/   IddCx-Treiber (UMDF): meldet den 320×240-Monitor an
   g19screen-agent/    Tasten-Helfer in der Windows-Sitzung: führt die G-Tasten aus
   g19screen-applets/  Applets: Zeichenfläche, Schrift, Umschalten, Uhr und System
-  g19screen-config/   Einstellungsdatei config.toml (lesen, prüfen, schreiben)
-  g19screen-ipc/      Bildübergabe Treiber → Dienst über Shared Memory
+  g19screen-config/   Einstellungsdatei config.toml (lesen, prüfen, schreiben), Plugin-Verzeichnis
+  g19screen-ipc/      Bildübergabe Treiber → Dienst über Shared Memory, Tasten-Kanal
+  g19screen-plugin/   Protokoll und Hilfen für Plugins in Rust
   g19screen-service/  Hintergrunddienst: Bild vom Treiber holen und an die G19 senden
   g19screen-settings/ Einstellungsfenster (egui)
   g19screen-setup/    Legt das Anzeigegerät an, installiert den Treiber, sucht Updates
   g19screen-update/   Update-Suche und Download über GitHub-Releases
   wdf-umdf-sys/       Rust-Bindings für UMDF und IddCx (aus virtual-display-rs)
   wdf-umdf/           Sichere Hüllen um diese Bindings (aus virtual-display-rs)
+plugins/
+  wetter/             Plugin Wetter (Open-Meteo)
+docs/
+  plugins.md          Anleitung für eigene Plugins
 packaging/
   G19Screen.iss       Inno-Setup-Skript des Installers
   G19WinUSB.inf       WinUSB für die G19 (ersetzt Zadig)

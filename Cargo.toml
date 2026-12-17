@@ -7,6 +7,7 @@ members = [
     "crates/g19screen-agent",
     "crates/g19screen-applets",
     "crates/g19screen-config",
+    "crates/g19screen-plugin",
     "crates/g19screen-settings",
     "crates/g19screen-update",
     "crates/g19screen-ipc",
@@ -15,6 +16,7 @@ members = [
     "crates/g19screen-driver",
     "crates/wdf-umdf-sys",
     "crates/wdf-umdf",
+    "plugins/wetter",
 ]
 # Die Treiber-Crates brauchen das Windows Driver Kit und bauen nur unter Windows.
 default-members = [
@@ -24,15 +26,17 @@ default-members = [
     "crates/g19screen-agent",
     "crates/g19screen-applets",
     "crates/g19screen-config",
+    "crates/g19screen-plugin",
     "crates/g19screen-settings",
     "crates/g19screen-update",
     "crates/g19screen-ipc",
     "crates/g19screen-service",
     "crates/g19screen-setup",
+    "plugins/wetter",
 ]
 
 [workspace.package]
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/vulture20/G19Screen"

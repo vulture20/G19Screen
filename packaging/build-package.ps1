@@ -52,6 +52,21 @@ Copy-Item packaging\G19WinUSB.inf "$pkg\winusb\"
 Copy-Item target\release\g19screen-setup.exe, target\release\g19screen-service.exe, target\release\g19screen-agent.exe, target\release\g19screen-settings.exe, target\release\g19ctl.exe $pkg
 Copy-Item README.md, CHANGELOG.md, LICENSE, THIRD_PARTY_NOTICES.md, packaging\cleanup.ps1, assets\g19screen.ico $pkg
 
+# Mitgelieferte Plugins: je plugins\<Ordner>\plugin.toml plus das dort unter
+# „befehl“ genannte Programm aus target\release
+$pluginExes = @()
+foreach ($dir in Get-ChildItem plugins -Directory) {
+    $manifest = Join-Path $dir.FullName 'plugin.toml'
+    if (-not (Test-Path $manifest)) { continue }
+    $id = (Select-String -Path $manifest -Pattern '^id\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+    $exe = (Select-String -Path $manifest -Pattern '^befehl\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+    $target = "$pkg\plugins\$id"
+    New-Item -ItemType Directory -Force $target | Out-Null
+    Copy-Item $manifest, "target\release\$exe" $target
+    $pluginExes += "$target\$exe"
+    Write-Host "Plugin $id ($exe)"
+}
+
 # UMDF-Version muss zu wdf-umdf-sys passen (UMDF_V in dessen build.rs)
 Invoke-Tool $stampinf @('-f', "$pkg\driver\G19ScreenDriver.inf", '-a', 'amd64', '-u', '2.31.0', '-v', "$version.0", '-d', '*')
 Invoke-Tool $stampinf @('-f', "$pkg\winusb\G19WinUSB.inf", '-a', 'amd64', '-v', "$version.0", '-d', '*')
@@ -91,6 +106,7 @@ try {
         "$pkg\g19screen-setup.exe", "$pkg\g19screen-service.exe", "$pkg\g19screen-agent.exe",
         "$pkg\g19screen-settings.exe", "$pkg\g19ctl.exe"
     )
+    if ($pluginExes) { Invoke-Sign $pluginExes }
 
     # --- Installer -----------------------------------------------------------
     $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
