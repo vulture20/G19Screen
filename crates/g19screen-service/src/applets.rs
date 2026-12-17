@@ -58,7 +58,10 @@ mod tests {
 
     #[test]
     fn defaults_match_builtin() {
-        assert_eq!(g19screen_config::DEFAULT_APPLETS, applets::BUILTIN);
+        // Standardliste: alle, die ohne Einrichtung funktionieren
+        for id in g19screen_config::DEFAULT_APPLETS {
+            assert!(applets::BUILTIN.contains(id), "{id}");
+        }
     }
 
     #[test]

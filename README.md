@@ -140,6 +140,7 @@ Eingebaute Applets:
 | Uhr | Uhrzeit, Fortschritt der Minute und Datum |
 | System | CPU-Last gesamt und je Kern, CPU-Temperatur (falls Windows sie liefert), Arbeitsspeicher, Laufzeit |
 | GPU | Name, Last mit Verlauf der letzten Minute, Grafikspeicher; bei NVIDIA zusätzlich Temperatur, Leistung und Lüfter |
+| OctoPrint | Zustand des 3D-Druckers, Datei, Fortschritt, Restzeit, Uhrzeit des Druckendes, Temperatur von Düse und Bett |
 
 Applets mit eigenen Einstellungen haben in den Einstellungen auf der Seite
 **Applets** einen Knopf **Einstellungen**:
@@ -149,11 +150,22 @@ Applets mit eigenen Einstellungen haben in den Einstellungen auf der Seite
 | Uhr | Sekundenbalken ein/aus; Datum lang („Donnerstag, 17. Dezember 2026“), kurz („Do, 17.12.2026“) oder aus |
 | System | Balken je CPU-Kern ein/aus |
 | GPU | welche Grafikkarte (bei mehreren; 1 = die mit dem meisten Grafikspeicher) |
+| OctoPrint | Adresse (z. B. `http://octopi.local` oder `https://…`), API-Schlüssel, Abfrageabstand, Zertifikatsprüfung |
+
+**OctoPrint einrichten:** Das Applet über **Hinzufügen** aufnehmen und unter
+**Einstellungen** die Adresse und einen API-Schlüssel eintragen. Den Schlüssel
+erzeugst du in OctoPrint unter *Einstellungen → Application Keys*. Abgefragt
+wird nur, solange das Applet zu sehen ist. `http://` und `https://` gehen
+beide. OctoPi nutzt für https ein selbst signiertes Zertifikat; dafür gibt es
+die Einstellung **Zertifikat nicht prüfen** (nur im eigenen Heimnetz
+verwenden). Der Schlüssel steht im Klartext in `config.toml`, die alle
+Benutzer dieses PCs lesen können.
 
 <p align="center">
   <img src="assets/applet-uhr.png" alt="Applet Uhr" width="320">
   <img src="assets/applet-system.png" alt="Applet System" width="320">
   <img src="assets/applet-gpu.png" alt="Applet GPU" width="320">
+  <img src="assets/applet-octoprint.png" alt="Applet OctoPrint" width="320">
 </p>
 
 ## G-Tasten belegen

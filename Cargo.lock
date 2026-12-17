@@ -1046,10 +1046,14 @@ dependencies = [
  "chrono",
  "g19-protocol",
  "g19screen-config",
+ "g19screen-update",
  "image",
  "nvml-wrapper",
+ "serde",
+ "serde_json",
  "sysinfo",
  "tiny-skia",
+ "ureq",
  "windows 0.58.0",
 ]
 

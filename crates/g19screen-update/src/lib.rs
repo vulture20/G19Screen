@@ -101,16 +101,47 @@ pub fn download(info: &UpdateInfo, progress: impl FnMut(u64, u64)) -> Result<Pat
 }
 
 fn agent() -> ureq::Agent {
+    http_agent(HttpOptions::default())
+}
+
+/// Einstellungen für [`http_agent`].
+#[derive(Debug, Clone, Copy)]
+pub struct HttpOptions {
+    /// Antworten wie 401 oder 429 als Fehler liefern (sonst als normale Antwort).
+    pub status_as_error: bool,
+    /// Zertifikate prüfen. Nur für selbst signierte Zertifikate im Heimnetz
+    /// abschalten.
+    pub verify_certificates: bool,
+    /// Höchstdauer der ganzen Anfrage (für kleine Abfragen; nicht für Downloads).
+    pub timeout: Option<std::time::Duration>,
+}
+
+impl Default for HttpOptions {
+    fn default() -> Self {
+        Self {
+            status_as_error: true,
+            verify_certificates: true,
+            timeout: None,
+        }
+    }
+}
+
+/// HTTP(S)-Client von G19Screen: rustls mit „ring“ und den Mozilla-Wurzelzertifikaten.
+pub fn http_agent(opts: HttpOptions) -> ureq::Agent {
     // „ring“ ist in rustls als veraltet markiert (keine Post-Quanten-Verfahren),
-    // baut aber ohne CMake/NASM. Für den Abruf öffentlicher Release-Daten reicht das.
+    // baut aber ohne CMake/NASM.
     #[allow(deprecated)]
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let tls = ureq::tls::TlsConfig::builder()
         .unversioned_rustls_crypto_provider(provider)
+        .disable_verification(!opts.verify_certificates)
         .build();
     ureq::Agent::config_builder()
         .tls_config(tls)
         .user_agent(concat!("g19screen/", env!("CARGO_PKG_VERSION")))
+        .http_status_as_error(opts.status_as_error)
+        .timeout_connect(Some(std::time::Duration::from_secs(10)))
+        .timeout_global(opts.timeout)
         .build()
         .into()
 }

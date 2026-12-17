@@ -14,6 +14,11 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
   wie im Task-Manager). Bei NVIDIA zusätzlich Temperatur, Leistung und
   Lüfter über NVML. Bei mehreren Karten in den Applet-Einstellungen wählbar.
   Neu in der Standardliste.
+- Applet „OctoPrint“: Zustand des 3D-Druckers, Datei, Fortschritt, Restzeit
+  und Uhrzeit des Druckendes, Temperaturen von Düse und Bett. Adresse (http
+  oder https), API-Schlüssel, Abfrageabstand und, für selbst signierte
+  Zertifikate, „Zertifikat nicht prüfen“ in den Applet-Einstellungen. Fragt
+  nur ab, solange es zu sehen ist, in einem eigenen Thread.
 
 ## [0.2.0] - 2026-12-17
 

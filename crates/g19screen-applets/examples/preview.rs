@@ -11,6 +11,7 @@ use g19screen_applets::{
     applets::{
         clock::Clock,
         gpu::{Gpu, GpuSample, GpuSource},
+        octoprint::{OctoPrint, PrinterSource, PrinterStatus, Settings},
         system::{System, SystemSample, SystemSource},
     },
     Applet, Host, Mode,
@@ -31,6 +32,21 @@ impl GpuSource for FakeGpu {
             temp: Some(63.0),
             power: Some(142.0),
             fan: Some(41),
+        })
+    }
+}
+
+struct FakePrinter;
+impl PrinterSource for FakePrinter {
+    fn fetch(&mut self, _: &Settings) -> Result<PrinterStatus, String> {
+        Ok(PrinterStatus {
+            state: "Printing".into(),
+            file: Some("Halterung_G19_v3.gcode".into()),
+            progress: Some(63.0),
+            elapsed: Some(2 * 3600 + 5 * 60),
+            left: Some(3600 + 12 * 60),
+            tool: Some((214.8, 215.0)),
+            bed: Some((60.1, 60.0)),
         })
     }
 }
@@ -60,6 +76,15 @@ fn main() {
         Box::new(Clock::new()),
         Box::new(System::new(Fake)),
         Box::new(Gpu::new(FakeGpu(0))),
+        Box::new(OctoPrint::new(
+            Settings {
+                url: "http://octopi.local".into(),
+                api_key: "x".into(),
+                interval: std::time::Duration::from_secs(5),
+                verify_certificate: true,
+            },
+            FakePrinter,
+        )),
     ];
     let names: Vec<_> = applets.iter().map(|a| a.id()).collect();
     let mut host = Host::new(applets, Mode::Applets);
@@ -70,6 +95,11 @@ fn main() {
         // Verlauf füllen
         let rounds = if *name == "gpu" { 60 } else { 1 };
         for _ in 0..rounds {
+            host.render(now);
+        }
+        if *name == "octoprint" {
+            // Abfrage läuft im Hintergrund
+            std::thread::sleep(std::time::Duration::from_millis(500));
             host.render(now);
         }
         let img = image::RgbaImage::from_raw(320, 240, host.canvas().rgba().to_vec()).unwrap();
