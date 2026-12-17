@@ -6,6 +6,11 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      veroeffentlichen:
+        description: 'Version aus Cargo.toml als GitHub-Release veröffentlichen (nur auf main)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -81,7 +86,7 @@ jobs:
         run: ./packaging/build-package.ps1
 
       - name: Signaturart prüfen
-        if: startsWith(github.ref, 'refs/tags/v') && env.SIGNING_KIND != 'dauerhaft'
+        if: (startsWith(github.ref, 'refs/tags/v') || inputs.veroeffentlichen) && env.SIGNING_KIND != 'dauerhaft'
         run: |
           echo "::error::Veröffentlichungen müssen mit dem dauerhaften Zertifikat signiert sein (Secrets SIGNING_CERT_PFX_BASE64 und SIGNING_CERT_PASSWORD fehlen)."
           exit 1
@@ -95,7 +100,11 @@ jobs:
 
   release:
     name: Veröffentlichung erstellen
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Entweder ein hochgeladenes Tag v* oder der Knopf „Run workflow“ mit
+    # Haken bei „veroeffentlichen“ auf main (dann legt gh das Tag selbst an).
+    if: >-
+      startsWith(github.ref, 'refs/tags/v') ||
+      (github.event_name == 'workflow_dispatch' && inputs.veroeffentlichen && github.ref == 'refs/heads/main')
     needs: [windows, driver]
     runs-on: ubuntu-latest
     permissions:
@@ -109,11 +118,18 @@ jobs:
           path: dist
 
       - name: Version prüfen und Notizen aus dem CHANGELOG holen
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          if [ ! -f "dist/G19Screen-Setup-$version.exe" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME passt nicht zur Version in Cargo.toml:"
-            ls dist
+          setup=$(ls dist/G19Screen-Setup-*.exe)
+          version=$(basename "$setup" .exe); version="${version#G19Screen-Setup-}"
+          tag="v$version"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME passt nicht zur Version $version in Cargo.toml"
+            exit 1
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::error::Version $version ist schon veröffentlicht. Bitte die Version in Cargo.toml erhöhen."
             exit 1
           fi
           awk -v v="$version" '
@@ -127,12 +143,14 @@ jobs:
             exit 1
           fi
           cat notes.md
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
 
       - name: Veröffentlichung anlegen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* \
-            --title "G19Screen ${GITHUB_REF_NAME#v}" \
-            --notes-file notes.md \
-            --verify-tag
+          gh release create "$TAG" dist/* \
+            --target "$GITHUB_SHA" \
+            --title "G19Screen $VERSION" \
+            --notes-file notes.md
