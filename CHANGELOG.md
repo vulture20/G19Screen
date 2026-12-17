@@ -7,6 +7,8 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [0.1.0] - 2026-12-17
+
 ### Hinzugefügt
 
 - Installer (Inno Setup): trägt das Signaturzertifikat ein, richtet WinUSB für
@@ -57,4 +59,5 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 - `THIRD_PARTY_NOTICES.md`, Abschnitt „Credits und Fremdprojekte“ in der
   README sowie SPDX- und Herkunftshinweise in allen Quelldateien.
 
-[Unveröffentlicht]: https://github.com/vulture20/G19Screen/commits/main
+[Unveröffentlicht]: https://github.com/vulture20/G19Screen/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/vulture20/G19Screen/releases/tag/v0.1.0
