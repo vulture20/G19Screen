@@ -1,3 +1,6 @@
+// G19Screen: übernommener Code bleibt unverändert, daher keine Clippy-Prüfung.
+#![allow(clippy::all)]
+
 use std::env;
 use std::fmt::{self, Display};
 use std::path::{Path, PathBuf};

@@ -1,3 +1,6 @@
+// G19Screen: übernommener Code bleibt unverändert, daher keine Clippy-Prüfung.
+#![allow(clippy::all)]
+
 mod iddcx;
 mod wdf;
 

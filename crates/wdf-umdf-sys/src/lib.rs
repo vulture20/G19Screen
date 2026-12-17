@@ -1,3 +1,5 @@
+// G19Screen: übernommener Code bleibt unverändert, daher keine Clippy-Prüfung.
+#![allow(clippy::all)]
 #![allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused)]
 
 mod bindings;
