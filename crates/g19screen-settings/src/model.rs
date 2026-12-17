@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use g19screen_config::{
     action::{Key, Modifier, NamedKey},
-    catalog::{self, AppletInfo, CATALOG},
+    catalog::{self, AppletInfo},
     toml::Table,
     Action, AppletSettings, Config, Shortcut, Start,
 };
@@ -141,7 +141,7 @@ impl Model {
             .filter(|(id, _)| catalog::info(id).is_none())
             .map(|(id, t)| (id.clone(), t.clone()))
             .collect();
-        for info in CATALOG.iter().filter(|a| !a.settings.is_empty()) {
+        for info in catalog::all().filter(|a| !a.settings.is_empty()) {
             let s = cfg.applet_settings(info.id).expect("im Verzeichnis");
             applet_settings.insert(info.id.to_string(), s.table().clone());
         }
@@ -170,9 +170,7 @@ impl Model {
 
     /// Applets, die noch hinzugefügt werden können.
     pub fn addable_applets(&self) -> impl Iterator<Item = &'static AppletInfo> + '_ {
-        CATALOG
-            .iter()
-            .filter(|info| !self.applets.iter().any(|(a, _)| a == info.id))
+        catalog::all().filter(|info| !self.applets.iter().any(|(a, _)| a == info.id))
     }
 
     pub fn profile_mut(&mut self, m: u8) -> &mut [Entry; 12] {

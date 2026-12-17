@@ -1,0 +1,30 @@
+# G19Screen-Plugin „Wetter“ (mitgeliefert)
+id = "wetter"
+name = "Wetter"
+beschreibung = "Aktuelles Wetter und Vorhersage für einen Ort (Open-Meteo, ohne Anmeldung)"
+befehl = "wetter.exe"
+
+[[einstellung]]
+schluessel = "ort"
+bezeichnung = "Ort"
+hilfe = "Stadt oder Ort, z. B. Berlin, München oder Wien. Bei mehreren Treffern gilt der größte."
+typ = "text"
+standard = "Berlin"
+platzhalter = "z. B. Berlin"
+
+[[einstellung]]
+schluessel = "einheit"
+bezeichnung = "Temperatur in"
+typ = "auswahl"
+standard = "celsius"
+optionen = [["celsius", "Grad Celsius"], ["fahrenheit", "Grad Fahrenheit"]]
+
+[[einstellung]]
+schluessel = "intervall"
+bezeichnung = "Aktualisieren alle"
+hilfe = "Wie oft das Wetter abgerufen wird."
+typ = "zahl"
+min = 5
+max = 120
+standard = 15
+einheit = "min"

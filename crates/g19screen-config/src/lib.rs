@@ -11,6 +11,7 @@
 
 pub mod action;
 pub mod catalog;
+pub mod plugins;
 pub mod usage;
 
 use std::{

@@ -8,6 +8,7 @@ pub mod claude;
 pub mod clock;
 pub mod gpu;
 pub mod octoprint;
+pub mod plugin;
 pub mod system;
 
 use g19screen_config::AppletSettings;

@@ -19,6 +19,8 @@ mod claude;
 mod input;
 #[cfg(windows)]
 mod logging;
+#[cfg_attr(not(windows), allow(dead_code))]
+mod plugin_host;
 
 #[cfg(not(windows))]
 fn main() {
@@ -32,7 +34,10 @@ fn main() {
 
 #[cfg(windows)]
 mod win {
-    use std::time::{Duration, Instant};
+    use std::{
+        sync::{mpsc, Arc},
+        time::{Duration, Instant},
+    };
 
     use g19screen_config::{usage::ClaudeUsage, Action, Config, ConfigFile};
     use g19screen_ipc::{key_pipe::KeyEventClient, keys::KeyEvent};
@@ -47,7 +52,13 @@ mod win {
         },
     };
 
-    use crate::{claude, input, logging::log};
+    use crate::{claude, input, logging::log, plugin_host::PluginHost};
+
+    /// Nachricht an den Plugin-Thread.
+    enum PluginMsg {
+        Key(String, u8),
+        Visible(String, bool),
+    }
 
     macro_rules! log {
         ($($t:tt)*) => { log(&format!($($t)*)) };
@@ -69,6 +80,13 @@ mod win {
             .spawn(claude_loop)
         {
             log!("Claude-Abfrage nicht gestartet: {e}");
+        }
+        let (plugin_tx, plugin_rx) = mpsc::channel::<PluginMsg>();
+        if let Err(e) = std::thread::Builder::new()
+            .name("plugins".into())
+            .spawn(move || plugin_loop(plugin_rx))
+        {
+            log!("Plugins nicht gestartet: {e}");
         }
         let mut config_file = ConfigFile::standard();
         let mut config = load(&mut config_file, Config::default());
@@ -110,6 +128,14 @@ mod win {
                         }
                         continue;
                     }
+                    KeyEvent::PluginKey { plugin, key } => {
+                        let _ = plugin_tx.send(PluginMsg::Key(plugin, key));
+                        continue;
+                    }
+                    KeyEvent::PluginVisible { plugin, visible } => {
+                        let _ = plugin_tx.send(PluginMsg::Visible(plugin, visible));
+                        continue;
+                    }
                     KeyEvent::Up { .. } | KeyEvent::Profile(_) => continue,
                 };
                 if config_file.changed() {
@@ -123,6 +149,36 @@ mod win {
                 }
             }
             std::thread::sleep(Duration::from_secs(1));
+        }
+    }
+
+    /// Startet und überwacht die Plugins; leitet Tasten an sie weiter.
+    fn plugin_loop(rx: mpsc::Receiver<PluginMsg>) {
+        for p in g19screen_config::plugins::problems() {
+            log!("Plugin übersprungen: {p}");
+        }
+        let mut host = PluginHost::new(Arc::new(|m: &str| log(m)));
+        let mut file = ConfigFile::standard();
+        let mut cfg = Config::default();
+        let mut loaded = false;
+        let mut next_sync = Instant::now();
+        loop {
+            match rx.recv_timeout(Duration::from_millis(500)) {
+                Ok(PluginMsg::Key(id, k)) => host.key(&id, k),
+                Ok(PluginMsg::Visible(id, v)) => host.visible(&id, v),
+                Err(mpsc::RecvTimeoutError::Timeout) => {}
+                Err(mpsc::RecvTimeoutError::Disconnected) => break,
+            }
+            if Instant::now() >= next_sync {
+                next_sync = Instant::now() + Duration::from_secs(2);
+                if !loaded || file.changed() {
+                    if let Ok(c) = file.load() {
+                        cfg = c;
+                    }
+                    loaded = true;
+                }
+                host.sync(&cfg, in_active_session());
+            }
         }
     }
 

@@ -1,0 +1,20 @@
+[package]
+name = "g19-plugin-wetter"
+description = "G19Screen-Plugin „Wetter“: aktuelles Wetter und Vorhersage über Open-Meteo"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "wetter"
+path = "src/main.rs"
+
+[dependencies]
+g19screen-plugin = { path = "../../crates/g19screen-plugin" }
+g19screen-update = { path = "../../crates/g19screen-update" }
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd", "png-format"] }

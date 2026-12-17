@@ -272,6 +272,24 @@ pub fn applets(app: &mut App, ui: &mut egui::Ui) {
         }
     });
 
+    ui.add_space(8.0);
+    ui.horizontal(|ui| {
+        if let Some(dir) = g19screen_config::plugins::user_plugin_dir() {
+            if ui
+                .button("Ordner für eigene Plugins")
+                .on_hover_text(dir.display().to_string())
+                .clicked()
+            {
+                let _ = std::fs::create_dir_all(&dir);
+                open(&dir.display().to_string());
+            }
+        }
+        ui.weak("Neue Plugins erscheinen nach dem nächsten Öffnen dieses Fensters.");
+    });
+    for p in g19screen_config::plugins::problems() {
+        ui.colored_label(ERROR, format!("Plugin übersprungen: {p}"));
+    }
+
     ui.add_space(20.0);
     let m = &mut app.model;
     ui.horizontal(|ui| {

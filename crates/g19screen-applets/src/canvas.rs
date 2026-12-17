@@ -9,7 +9,9 @@ use g19_protocol::{
     frame::{Frame, PixelFormat},
     HEIGHT as LCD_HEIGHT, WIDTH as LCD_WIDTH,
 };
-use tiny_skia::{FillRule, Paint, PathBuilder, Pixmap, Rect, Transform};
+use tiny_skia::{
+    FillRule, FilterQuality, Paint, PathBuilder, Pixmap, PixmapPaint, Rect, Transform,
+};
 
 use crate::theme::Color;
 
@@ -61,6 +63,21 @@ impl TextStyle {
     pub const fn align(mut self, align: Align) -> Self {
         self.align = align;
         self
+    }
+}
+
+/// Ein Bild zum Zeichnen auf der [`Canvas`].
+#[derive(Clone)]
+pub struct Image(Pixmap);
+
+impl Image {
+    /// Aus PNG-Daten. `None` bei ungültigen Daten.
+    pub fn from_png(data: &[u8]) -> Option<Self> {
+        Pixmap::decode_png(data).ok().map(Self)
+    }
+
+    pub fn size(&self) -> (f32, f32) {
+        (self.0.width() as f32, self.0.height() as f32)
     }
 }
 
@@ -129,6 +146,29 @@ impl Canvas {
                 None,
             );
         }
+    }
+
+    /// Bild, unter Beibehaltung des Seitenverhältnisses in das Feld
+    /// `w` × `h` eingepasst. Gibt die tatsächlich belegte Breite zurück.
+    pub fn image(&mut self, img: &Image, x: f32, y: f32, w: f32, h: f32) -> (f32, f32) {
+        let (iw, ih) = img.size();
+        if iw <= 0.0 || ih <= 0.0 || w <= 0.0 || h <= 0.0 {
+            return (0.0, 0.0);
+        }
+        let scale = (w / iw).min(h / ih);
+        let paint = PixmapPaint {
+            quality: FilterQuality::Bilinear,
+            ..PixmapPaint::default()
+        };
+        self.pixmap.draw_pixmap(
+            0,
+            0,
+            img.0.as_ref(),
+            &paint,
+            Transform::from_scale(scale, scale).post_translate(x, y),
+            None,
+        );
+        (iw * scale, ih * scale)
     }
 
     /// Kreis.
