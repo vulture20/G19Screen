@@ -126,7 +126,7 @@ begin
   { Laufende Programme beenden, sonst sind die EXE-Dateien gesperrt. }
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM g19screen-agent.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM g19screen-settings.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
-  { Plugins laufen als eigene Programme aus {app}\plugins. }
+  { Plugins laufen als eigene Programme aus dem Unterordner plugins. }
   Exec('powershell.exe', '-NoProfile -ExecutionPolicy Bypass -Command "Get-Process | Where-Object { $_.Path -like ''' +
        ExpandConstant('{app}') + '\plugins\*'' } | Stop-Process -Force"', '', SW_HIDE, ewWaitUntilTerminated, Code);
   { Bei einem Update den alten Dienst anhalten. }
