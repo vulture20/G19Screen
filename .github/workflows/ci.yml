@@ -89,7 +89,8 @@ jobs:
           Copy-Item target\release\G19ScreenDriver.dll $out\
           Copy-Item crates\g19screen-driver\G19ScreenDriver.inf $out\
           $version = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages | Where-Object name -eq 'g19screen-driver' | Select-Object -ExpandProperty version
-          & "$env:WDK_BIN\x64\stampinf.exe" -f "$out\G19ScreenDriver.inf" -a amd64 -u 2.15.0 -v "$version.0" -d '*'
+          # UMDF-Version muss zu wdf-umdf-sys passen (UMDF_V in build.rs)
+          & "$env:WDK_BIN\x64\stampinf.exe" -f "$out\G19ScreenDriver.inf" -a amd64 -u 2.31.0 -v "$version.0" -d '*'
           if ($LASTEXITCODE -ne 0) { throw "stampinf fehlgeschlagen" }
           & "$env:WDK_BIN\x86\Inf2Cat.exe" /driver:$out /os:10_X64 /uselocaltime
           if ($LASTEXITCODE -ne 0) { throw "Inf2Cat fehlgeschlagen" }
