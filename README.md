@@ -321,7 +321,8 @@ packaging/
   build-package.ps1   Baut, signiert und verpackt alles (CI)
   cleanup.ps1         Aufräumen bei der Deinstallation
   New-SigningCert.ps1 Erzeugt einmalig das Signaturzertifikat
-.github/workflows/ci.yml   Build, Tests, Installer und Veröffentlichungen
+.github/workflows/ci.yml       Build, Tests und Installer
+.github/workflows/release.yml  Veröffentlichungen
 ```
 
 So fließt ein Bild:
@@ -364,15 +365,18 @@ verweigert Veröffentlichungen.
 2. Im `CHANGELOG.md` den Abschnitt `[Unveröffentlicht]` in
    `## [x.y.z] - JJJJ-MM-TT` umbenennen und einen neuen leeren
    `[Unveröffentlicht]`-Abschnitt anlegen.
-3. Änderungen nach `main` bringen. Dann unter
-   [Actions → CI](https://github.com/vulture20/G19Screen/actions/workflows/ci.yml)
-   auf **Run workflow** klicken, Branch `main` lassen, den Haken bei
-   **veroeffentlichen** setzen und starten. Alternativ ein Tag hochladen,
-   z. B. `git tag v0.2.0` und `git push origin v0.2.0`.
-4. Die CI baut alles, prüft, dass Version und CHANGELOG zusammenpassen und die
-   Version noch nicht veröffentlicht ist, legt das Tag an und erstellt die
-   Veröffentlichung mit Installer, ZIP-Paket und den Notizen aus dem
-   CHANGELOG.
+3. Änderungen nach `main` bringen und warten, bis die CI dort grün ist. Sie
+   baut bei jedem Stand auf `main` den fertig signierten Installer.
+4. Unter
+   [Actions → Veröffentlichen](https://github.com/vulture20/G19Screen/actions/workflows/release.yml)
+   auf **Run workflow** klicken, Branch `main` lassen und starten.
+   Alternativ ein Tag hochladen, z. B. `git tag v0.2.0` und
+   `git push origin v0.2.0`.
+5. Der Workflow baut nichts neu. Er übernimmt den Installer aus dem CI-Lauf
+   für genau diesen Commit, prüft, dass Version und CHANGELOG zusammenpassen
+   und die Version noch nicht veröffentlicht ist, legt das Tag an und
+   erstellt die Veröffentlichung mit Installer, ZIP-Paket und den Notizen aus
+   dem CHANGELOG. Das dauert etwa eine Minute.
 
 ## Technischer Hintergrund
 

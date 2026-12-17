@@ -1,0 +1,82 @@
+name: Veröffentlichen
+
+# Veröffentlicht den Stand von main als GitHub-Release. Gebaut wird hier
+# nichts: Der Workflow übernimmt den Installer, den die CI für genau diesen
+# Commit auf main schon gebaut und dauerhaft signiert hat.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    name: Veröffentlichung erstellen
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Fertigen Build von main suchen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = branch ] && [ "$GITHUB_REF_NAME" != main ]; then
+            echo "::error::Veröffentlicht wird nur von main (gewählt: $GITHUB_REF_NAME)."
+            exit 1
+          fi
+          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&branch=main&event=push&status=success&per_page=1" \
+            --jq '.workflow_runs[0].id // empty')
+          if [ -z "$run_id" ]; then
+            echo "::error::Für Commit $GITHUB_SHA gibt es keinen erfolgreichen CI-Lauf auf main. Bitte warten, bis die CI fertig und grün ist, dann erneut starten."
+            exit 1
+          fi
+          echo "Installer aus CI-Lauf $run_id"
+          echo "CI_RUN_ID=$run_id" >> "$GITHUB_ENV"
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: g19screen-installer
+          path: dist
+          run-id: ${{ env.CI_RUN_ID }}
+          github-token: ${{ github.token }}
+
+      - name: Version prüfen und Notizen aus dem CHANGELOG holen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          setup=$(ls dist/G19Screen-Setup-*.exe)
+          version=$(basename "$setup" .exe); version="${version#G19Screen-Setup-}"
+          tag="v$version"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME passt nicht zur Version $version in Cargo.toml"
+            exit 1
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::error::Version $version ist schon veröffentlicht. Bitte die Version in Cargo.toml erhöhen."
+            exit 1
+          fi
+          awk -v v="$version" '
+            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            on && /^## \[/ { exit }
+            on && /^\[.*\]: / { next }
+            on { print }
+          ' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "::error::Im CHANGELOG fehlt der Abschnitt ## [$version]"
+            exit 1
+          fi
+          cat notes.md
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Veröffentlichung anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" dist/* \
+            --target "$GITHUB_SHA" \
+            --title "G19Screen $VERSION" \
+            --notes-file notes.md

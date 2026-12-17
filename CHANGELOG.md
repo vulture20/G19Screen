@@ -36,6 +36,10 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Geändert
 
+- Veröffentlichen baut nicht mehr neu: Der neue Workflow „Veröffentlichen“
+  übernimmt den signierten Installer aus dem CI-Lauf auf `main`. Pull
+  Requests, die nur Texte ändern, lösen keinen Windows-Build mehr aus, und
+  das Testwerkzeug wird nur noch einmal gebaut.
 - Die Deinstallation entfernt auch `install.log` und den dann leeren
   Programmordner sowie den Tasten-Helfer.
 
