@@ -28,7 +28,7 @@ G-, M- und L-Tasten können frei belegt werden.
 | Schritt | Inhalt | Stand |
 |---|---|---|
 | 1 | Fundament: Protokoll-Bibliothek, Testwerkzeug `g19ctl` (Bilder senden, Tasten lesen, Helligkeit, Beleuchtung), automatischer Build | ✅ fertig |
-| 2 | IddCx-Treiber (UMDF): Das Display erscheint als Monitor in Windows, Hintergrunddienst überträgt das Bild | 🧪 im Test |
+| 2 | IddCx-Treiber (UMDF): Das Display erscheint als Monitor in Windows, Hintergrunddienst überträgt das Bild | ✅ fertig (auf echter G19 getestet, ca. 20 Bilder/s) |
 | 3 | Installer mit selbst signiertem Zertifikat, Update-Funktion, automatische GitHub-Releases | ⏳ geplant |
 | 4 | Tastenbelegung, Umschalten Desktop/Applets, Plugin-Schnittstelle, erste Applets | ⏳ geplant |
 
@@ -110,8 +110,11 @@ certutil -addstore TrustedPublisher G19ScreenTest.cer
 Ebenfalls als Administrator:
 
 ```bat
-g19screen-setup install
+.\g19screen-setup install
 ```
+
+(In PowerShell ist das `.\` vor dem Programmnamen nötig, in der klassischen
+Eingabeaufforderung schadet es nicht.)
 
 In den Windows-Anzeigeeinstellungen erscheint danach ein weiterer Bildschirm
 „G19 LCD“ mit 320×240 Pixeln.
@@ -126,7 +129,7 @@ begrenzen. Mit Schritt 3 wird daraus ein Windows-Dienst.
 ### Entfernen
 
 ```bat
-g19screen-setup uninstall
+.\g19screen-setup uninstall
 ```
 
 ### Fehlersuche Treiber
@@ -134,8 +137,10 @@ g19screen-setup uninstall
 - Der Treiber schreibt Meldungen mit dem Präfix `[G19Screen]`. Sie lassen sich
   mit [DebugView](https://learn.microsoft.com/sysinternals/downloads/debugview)
   (als Administrator, Menü *Capture → Capture Global Win32*) mitlesen.
-- Bietet Windows nur 640×480 an, verwirft es die kleinere Auflösung. Der
-  Dienst skaliert das Bild dann automatisch auf 320×240.
+- Windows bietet 320×240 (vorausgewählt) und 640×480 an. Bei 640×480
+  skaliert der Dienst das Bild automatisch auf 320×240 herunter.
+- Die G19 schafft per USB etwa 20 Bilder pro Sekunde; bei ruhigem Bild
+  sendet der Dienst entsprechend weniger.
 - Im Geräte-Manager steht das Gerät unter *Grafikkarten* als
   „G19Screen Display“.
 
