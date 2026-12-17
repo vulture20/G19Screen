@@ -262,7 +262,7 @@ impl PluginHost {
         }
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, unix))]
     fn is_running(&self, id: &str) -> bool {
         self.running.contains_key(id)
     }
