@@ -1,0 +1,33 @@
+# G19Screen-Plugin „Termine“ (mitgeliefert)
+id = "termine"
+name = "Termine"
+beschreibung = "Die nächsten Termine aus einem oder mehreren Kalendern (ICS-Adresse, z. B. von Google, Outlook, iCloud oder Nextcloud)"
+befehl = "termine.exe"
+
+[[einstellung]]
+schluessel = "kalender"
+bezeichnung = "Kalender-Adressen"
+hilfe = "Adresse im iCalendar-Format (.ics, auch webcal://) oder Pfad zu einer .ics-Datei. Mehrere durch Leerzeichen trennen. Bei Google: Kalendereinstellungen → „Privatadresse im iCal-Format“."
+typ = "text"
+standard = ""
+platzhalter = "https://…/basic.ics"
+geheim = true
+
+[[einstellung]]
+schluessel = "tage"
+bezeichnung = "Zeitraum"
+hilfe = "Wie weit im Voraus Termine angezeigt werden."
+typ = "zahl"
+min = 1
+max = 60
+standard = 7
+einheit = "Tage"
+
+[[einstellung]]
+schluessel = "intervall"
+bezeichnung = "Aktualisieren alle"
+typ = "zahl"
+min = 5
+max = 240
+standard = 15
+einheit = "min"

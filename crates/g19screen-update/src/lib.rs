@@ -6,6 +6,9 @@
 //! fragt bei GitHub nach der neuesten Veröffentlichung, lädt bei Bedarf den
 //! Installer herunter, prüft seine SHA-256-Summe und startet ihn.
 
+/// Die HTTP-Bibliothek, z. B. für die Fehlerarten von [`http_agent`].
+pub use ureq;
+
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

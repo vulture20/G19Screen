@@ -16,6 +16,11 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 - Plugin „Netzwerk“ (mitgeliefert): Empfangen und Senden mit Verlauf der
   letzten Minute, Ping (ICMP, ohne Administratorrechte), lokale und auf
   Wunsch öffentliche IP-Adresse. Adapter, Einheit und Ping-Ziel einstellbar.
+- Plugin „Termine“ (mitgeliefert): die nächsten Termine aus einem oder
+  mehreren Kalendern im iCalendar-Format (Google, Outlook, iCloud, Nextcloud
+  oder Datei), nach Tagen gruppiert, mit Wiederholungen, Ausnahmen,
+  verschobenen Einzelterminen, Zeitzonen (auch Windows-Namen aus Outlook)
+  und ganztägigen Terminen.
 
 ## [0.4.0] - 2026-12-17
 

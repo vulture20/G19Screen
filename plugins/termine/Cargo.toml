@@ -1,0 +1,20 @@
+[package]
+name = "g19-plugin-termine"
+description = "G19Screen-Plugin „Termine“: die nächsten Termine aus Kalendern im iCalendar-Format (ICS)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "termine"
+path = "src/main.rs"
+
+[dependencies]
+g19screen-plugin = { path = "../../crates/g19screen-plugin" }
+g19screen-update = { path = "../../crates/g19screen-update" }
+chrono = "0.4"
+chrono-tz = "0.10"
+rrule = "0.14"
+serde_json = "1"

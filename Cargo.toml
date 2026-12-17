@@ -18,6 +18,7 @@ members = [
     "crates/wdf-umdf",
     "plugins/jetzt-laeuft",
     "plugins/netzwerk",
+    "plugins/termine",
     "plugins/wetter",
 ]
 # Die Treiber-Crates brauchen das Windows Driver Kit und bauen nur unter Windows.
@@ -36,6 +37,7 @@ default-members = [
     "crates/g19screen-setup",
     "plugins/jetzt-laeuft",
     "plugins/netzwerk",
+    "plugins/termine",
     "plugins/wetter",
 ]
 
