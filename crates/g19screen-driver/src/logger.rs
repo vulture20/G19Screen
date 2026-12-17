@@ -5,7 +5,7 @@
 //! Einfacher Logger: schreibt per `OutputDebugStringW`. Die Meldungen lassen
 //! sich mit DebugView (Sysinternals, „Capture Global Win32“) mitlesen.
 
-use log::{Level, LevelFilter, Log, Metadata, Record};
+use log::{Level, Log, Metadata, Record};
 use windows::{core::HSTRING, Win32::System::Diagnostics::Debug::OutputDebugStringW};
 
 struct DebugLogger;
@@ -44,7 +44,7 @@ fn max_level() -> Level {
 /// Richtet den Logger ein. Mehrfacher Aufruf ist unschädlich.
 pub fn init() {
     if log::set_logger(&LOGGER).is_ok() {
-        log::set_max_level(LevelFilter::from(max_level().to_level_filter()));
+        log::set_max_level(max_level().to_level_filter());
     }
 }
 

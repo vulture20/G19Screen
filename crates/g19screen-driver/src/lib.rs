@@ -12,6 +12,8 @@
 //! Hintergrunddienst übergeben, der es per USB an die G19 schickt.
 
 #![cfg(windows)]
+// Der Crate-Name bestimmt den DLL-Namen G19ScreenDriver.dll.
+#![allow(non_snake_case)]
 
 mod callbacks;
 mod context;
