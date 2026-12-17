@@ -30,8 +30,7 @@ pub fn build_host(cfg: &Config, mode: Mode, warn: impl Fn(&str)) -> Host {
 /// werden mit einer Meldung übersprungen.
 pub fn create(cfg: &Config, warn: impl Fn(&str)) -> Vec<Box<dyn Applet>> {
     cfg.applets
-        .liste
-        .iter()
+        .active()
         .filter_map(|id| {
             let applet = applets::create(&id.to_lowercase());
             if applet.is_none() {
@@ -56,7 +55,10 @@ mod tests {
 
     #[test]
     fn unknown_applets_are_skipped() {
-        let c = Config::parse("[applets]\nliste = [\"uhr\", \"gibtsnicht\"]\n").unwrap();
+        let c = Config::parse(
+            "[applets]\nliste = [\"uhr\", \"system\", \"gibtsnicht\"]\ninaktiv = [\"system\"]\n",
+        )
+        .unwrap();
         let warned = std::cell::Cell::new(0);
         let list = create(&c, |_| warned.set(warned.get() + 1));
         assert_eq!(list.len(), 1);

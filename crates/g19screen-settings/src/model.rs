@@ -7,7 +7,7 @@
 use eframe::egui;
 use g19screen_config::{
     action::{Key, Modifier, NamedKey},
-    Action, Config, Shortcut, Start, DEFAULT_APPLETS,
+    Action, Config, Shortcut, Start,
 };
 
 /// Bekannte Applets: Kennung, Titel, Beschreibung.
@@ -82,8 +82,10 @@ pub struct Model {
     pub start_applets: bool,
     pub backlight_on: bool,
     pub backlight: [u8; 3],
-    /// Applets in Anzeigereihenfolge, mit „ausgewählt“.
+    /// Hinzugefügte Applets in Anzeigereihenfolge, mit „aktiv“.
     pub applets: Vec<(String, bool)>,
+    /// Sekunden bis zum automatischen Wechsel, 0 = aus.
+    pub rotation: u32,
 }
 
 impl Default for Model {
@@ -117,15 +119,18 @@ impl Model {
             })
         });
 
-        let mut applets: Vec<(String, bool)> = cfg
+        let inactive: Vec<String> = cfg
             .applets
-            .liste
+            .inaktiv
             .iter()
-            .map(|id| (id.to_lowercase(), true))
+            .map(|i| i.to_lowercase())
             .collect();
-        for (id, _, _) in APPLETS {
-            if !applets.iter().any(|(a, _)| a == id) {
-                applets.push((id.to_string(), false));
+        let mut applets: Vec<(String, bool)> = Vec::new();
+        for id in &cfg.applets.liste {
+            let id = id.to_lowercase();
+            if !applets.iter().any(|(a, _)| *a == id) {
+                let on = !inactive.contains(&id);
+                applets.push((id, on));
             }
         }
 
@@ -136,7 +141,17 @@ impl Model {
             backlight_on: cfg.tastatur.beleuchtung.is_some(),
             backlight: cfg.tastatur.beleuchtung.unwrap_or([255, 255, 255]),
             applets,
+            rotation: cfg.applets.rotation,
         }
+    }
+
+    /// Applets, die noch hinzugefügt werden können.
+    pub fn addable_applets(
+        &self,
+    ) -> impl Iterator<Item = &'static (&'static str, &'static str, &'static str)> + '_ {
+        APPLETS
+            .iter()
+            .filter(|(id, _, _)| !self.applets.iter().any(|(a, _)| a == id))
     }
 
     pub fn profile_mut(&mut self, m: u8) -> &mut [Entry; 12] {
@@ -154,12 +169,14 @@ impl Model {
             Start::Desktop
         };
         cfg.tastatur.beleuchtung = self.backlight_on.then_some(self.backlight);
-        cfg.applets.liste = self
+        cfg.applets.liste = self.applets.iter().map(|(id, _)| id.clone()).collect();
+        cfg.applets.inaktiv = self
             .applets
             .iter()
-            .filter(|(_, on)| *on)
+            .filter(|(_, on)| !*on)
             .map(|(id, _)| id.clone())
             .collect();
+        cfg.applets.rotation = self.rotation;
 
         for (m, entries) in self.profiles.iter().enumerate() {
             let profile = match m {
@@ -265,6 +282,7 @@ pub fn shortcut_from_egui(key: egui::Key, mods: egui::Modifiers) -> Option<Strin
 #[cfg(test)]
 mod tests {
     use super::*;
+    use g19screen_config::DEFAULT_APPLETS;
 
     #[test]
     fn default_lists_all_applets_enabled() {
@@ -275,10 +293,13 @@ mod tests {
 
     #[test]
     fn roundtrip() {
-        let mut m = Model::default();
-        m.brightness = 30;
-        m.backlight_on = true;
-        m.backlight = [1, 2, 3];
+        let mut m = Model {
+            brightness: 30,
+            backlight_on: true,
+            backlight: [1, 2, 3],
+            rotation: 15,
+            ..Model::default()
+        };
         m.applets[0].1 = false;
         m.profile_mut(2)[4] = Entry {
             kind: ActionKind::Shortcut,
@@ -292,11 +313,24 @@ mod tests {
             ..Entry::default()
         };
         let cfg = m.to_config().unwrap();
-        assert_eq!(cfg.applets.liste, vec!["system"]);
+        assert_eq!(cfg.applets.liste, vec!["uhr", "system"]);
+        assert_eq!(cfg.applets.inaktiv, vec!["uhr"]);
         let back = Model::from_config(&cfg);
+        assert_eq!(
+            (back.applets.clone(), back.rotation),
+            (m.applets.clone(), 15)
+        );
         assert_eq!(back.profiles[1][4].shortcut, "Strg+Umschalt+M");
         assert_eq!(back.profiles[2][11].args, "a.txt");
         assert_eq!(back.backlight, [1, 2, 3]);
+    }
+
+    #[test]
+    fn removed_applets_can_be_added_again() {
+        let mut m = Model::default();
+        assert_eq!(m.addable_applets().count(), 0);
+        m.applets.remove(0);
+        assert_eq!(m.addable_applets().next().map(|a| a.0), Some("uhr"));
     }
 
     #[test]

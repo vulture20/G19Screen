@@ -11,9 +11,11 @@ authors.workspace = true
 g19screen-config = { path = "../g19screen-config" }
 eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts"] }
 image = { version = "0.25", default-features = false, features = ["png"] }
+g19screen-update = { path = "../g19screen-update" }
 
 [target.'cfg(windows)'.dependencies]
 rfd = { version = "0.18", default-features = false }
+windows = { workspace = true, features = ["Win32_UI_WindowsAndMessaging"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Nur zum Ausprobieren und für Vorschaubilder unter Linux

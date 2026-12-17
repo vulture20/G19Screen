@@ -1059,8 +1059,10 @@ version = "0.1.0"
 dependencies = [
  "eframe",
  "g19screen-config",
+ "g19screen-update",
  "image",
  "rfd",
+ "windows 0.58.0",
 ]
 
 [[package]]
@@ -1069,6 +1071,15 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
+ "g19screen-update",
+ "windows 0.58.0",
+]
+
+[[package]]
+name = "g19screen-update"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
  "rustls",
  "semver",
  "serde",

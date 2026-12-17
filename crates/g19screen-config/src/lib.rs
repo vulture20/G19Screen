@@ -45,10 +45,10 @@ start = "desktop"
 # beleuchtung = [255, 255, 255]
 
 [applets]
-# Aktive Applets in Anzeigereihenfolge. Verfügbar: "uhr", "system"
+# Hinzugefügte Applets in Anzeigereihenfolge. Verfügbar: "uhr", "system"
 liste = ["uhr", "system"]
 
-# Hinzugefügte, aber ausgeschaltete Applets.
+# Applets aus der Liste, die gerade ausgeschaltet sind.
 inaktiv = []
 
 # Automatisch alle so viele Sekunden zum nächsten Applet wechseln (0 = aus).
@@ -112,7 +112,9 @@ pub struct Keyboard {
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Applets {
+    /// Hinzugefügte Applets in Anzeigereihenfolge.
     pub liste: Vec<String>,
+    /// Ausgeschaltete Applets aus `liste`.
     pub inaktiv: Vec<String>,
     /// Sekunden bis zum automatischen Wechsel, 0 = aus.
     pub rotation: u32,
@@ -148,6 +150,16 @@ impl Default for Applets {
             inaktiv: Vec::new(),
             rotation: 0,
         }
+    }
+}
+
+impl Applets {
+    /// Eingeschaltete Applets in Anzeigereihenfolge.
+    pub fn active(&self) -> impl Iterator<Item = &str> {
+        self.liste
+            .iter()
+            .filter(|id| !self.inaktiv.iter().any(|i| i.eq_ignore_ascii_case(id)))
+            .map(String::as_str)
     }
 }
 
@@ -427,8 +439,9 @@ mod tests {
         cfg.anzeige.helligkeit = 40;
         cfg.anzeige.start = Start::Applets;
         cfg.tastatur.beleuchtung = Some([10, 20, 30]);
-        cfg.applets.liste = vec!["system".into()];
+        cfg.applets.liste = vec!["system".into(), "uhr".into()];
         cfg.applets.inaktiv = vec!["uhr".into()];
+        assert_eq!(cfg.applets.active().collect::<Vec<_>>(), vec!["system"]);
         cfg.applets.rotation = 10;
         cfg.tasten.m1.0.insert(
             "G1".into(),
