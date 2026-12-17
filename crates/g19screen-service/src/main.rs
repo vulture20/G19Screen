@@ -10,7 +10,7 @@
 
 // Plattformunabhängig, damit die Tests auch unter Linux laufen.
 #[cfg_attr(not(windows), allow(dead_code))]
-mod config;
+mod applets;
 #[cfg(windows)]
 mod logging;
 #[cfg(windows)]

@@ -514,6 +514,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "g19screen-config"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "serde",
+ "toml",
+]
+
+[[package]]
 name = "g19screen-driver"
 version = "0.1.0"
 dependencies = [
@@ -542,9 +551,8 @@ dependencies = [
  "g19-protocol",
  "g19-usb",
  "g19screen-applets",
+ "g19screen-config",
  "g19screen-ipc",
- "serde",
- "toml",
  "windows-service",
 ]
 

@@ -23,10 +23,9 @@ use g19_usb::G19;
 use g19screen_applets::{Host, HostEvent, Mode};
 use g19screen_ipc::{windows_shm::SharedFrameReader, FrameData};
 
-use crate::{
-    config::{Config, ConfigFile},
-    logging::{data_dir, log},
-};
+use g19screen_config::{Config, ConfigFile};
+
+use crate::{applets, logging::log};
 
 macro_rules! log {
     ($($t:tt)*) => { log(&format!($($t)*)) };
@@ -127,7 +126,10 @@ pub fn run_loop(fps: u32, stop: &AtomicBool) {
     let min_interval = Duration::from_secs(1) / fps.max(1);
     log("G19Screen-Dienst gestartet.");
 
-    let mut config_file = ConfigFile::new(data_dir().join("config.toml"));
+    let mut config_file = ConfigFile::standard();
+    if let Err(e) = config_file.create_if_missing() {
+        log!("{e:#}");
+    }
     let mut cfg = match config_file.load() {
         Ok(c) => c,
         Err(e) => {
@@ -136,7 +138,7 @@ pub fn run_loop(fps: u32, stop: &AtomicBool) {
         }
     };
     log!("Einstellungen: {}", config_file.path().display());
-    let mut host = Host::new(cfg.create_applets(log), cfg.anzeige.start.into());
+    let mut host = Host::new(applets::create(&cfg, log), applets::start_mode(&cfg));
     let mut brightness = cfg.anzeige.helligkeit;
     let mut last_config_check = Instant::now();
 
@@ -163,7 +165,7 @@ pub fn run_loop(fps: u32, stop: &AtomicBool) {
                     Ok(new) => {
                         log!("Einstellungen neu geladen.");
                         if new.applets != cfg.applets {
-                            host = Host::new(new.create_applets(log), host.mode());
+                            host = Host::new(applets::create(&new, log), host.mode());
                         }
                         brightness = new.anzeige.helligkeit;
                         cfg = new;
