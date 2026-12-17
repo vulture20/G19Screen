@@ -51,8 +51,8 @@ start = "desktop"
 helligkeit = 100
 
 [applets]
-# Hinzugefügte Applets in Anzeigereihenfolge. Verfügbar: "uhr", "system"
-liste = ["uhr", "system"]
+# Hinzugefügte Applets in Anzeigereihenfolge. Verfügbar: "uhr", "system", "gpu"
+liste = ["uhr", "system", "gpu"]
 
 # Applets aus der Liste, die gerade ausgeschaltet sind.
 inaktiv = []
@@ -92,7 +92,7 @@ rotation = 0
 "#;
 
 /// Standardliste der Applets (muss zu `g19screen_applets::applets::BUILTIN` passen).
-pub const DEFAULT_APPLETS: &[&str] = &["uhr", "system"];
+pub const DEFAULT_APPLETS: &[&str] = &["uhr", "system", "gpu"];
 
 #[derive(Debug, Clone, PartialEq, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]

@@ -14,6 +14,10 @@ ab_glyph = "0.2"
 tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 sysinfo = { version = "0.40", default-features = false, features = ["system", "component"] }
+nvml-wrapper = "0.13"
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = ["Win32_System_Performance"] }
 
 [dev-dependencies]
 image = { version = "0.25", default-features = false, features = ["png"] }

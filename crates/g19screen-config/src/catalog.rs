@@ -130,8 +130,25 @@ const SYSTEM: AppletInfo = AppletInfo {
     }],
 };
 
+const GPU: AppletInfo = AppletInfo {
+    id: "gpu",
+    name: "GPU",
+    description: "Grafikkarte: Last mit Verlauf, Speicher, bei NVIDIA auch Temperatur",
+    settings: &[Setting {
+        key: "karte",
+        label: "Grafikkarte",
+        help: "Bei mehreren Grafikkarten: 1 ist die mit dem meisten Grafikspeicher, 2 die nächste usw.",
+        kind: SettingKind::Number {
+            default: 1,
+            min: 1,
+            max: 4,
+            suffix: "",
+        },
+    }],
+};
+
 /// Alle eingebauten Applets in Standardreihenfolge.
-pub const CATALOG: &[AppletInfo] = &[CLOCK, SYSTEM];
+pub const CATALOG: &[AppletInfo] = &[CLOCK, SYSTEM, GPU];
 
 /// Sucht ein Applet anhand seiner Kennung (Groß-/Kleinschreibung egal).
 pub fn info(id: &str) -> Option<&'static AppletInfo> {

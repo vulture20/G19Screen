@@ -7,6 +7,14 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Applet „GPU“: Name, Last mit Verlauf der letzten Minute und Grafikspeicher
+  für Karten aller Hersteller (über DXGI und die Windows-Leistungsindikatoren,
+  wie im Task-Manager). Bei NVIDIA zusätzlich Temperatur, Leistung und
+  Lüfter über NVML. Bei mehreren Karten in den Applet-Einstellungen wählbar.
+  Neu in der Standardliste.
+
 ## [0.2.0] - 2026-12-17
 
 ### Hinzugefügt
