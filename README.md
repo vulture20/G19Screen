@@ -141,6 +141,7 @@ Eingebaute Applets:
 | System | CPU-Last gesamt und je Kern, CPU-Temperatur (falls Windows sie liefert), Arbeitsspeicher, Laufzeit |
 | GPU | Name, Last mit Verlauf der letzten Minute, Grafikspeicher; bei NVIDIA zusätzlich Temperatur, Leistung und Lüfter |
 | OctoPrint | Zustand des 3D-Druckers, Datei, Fortschritt, Restzeit, Uhrzeit des Druckendes, Temperatur von Düse und Bett |
+| Claude | Auslastung deines Claude-Abos im 5-Stunden-Fenster und in der Woche, jeweils mit Zeitpunkt des Zurücksetzens |
 
 Applets mit eigenen Einstellungen haben in den Einstellungen auf der Seite
 **Applets** einen Knopf **Einstellungen**:
@@ -151,6 +152,7 @@ Applets mit eigenen Einstellungen haben in den Einstellungen auf der Seite
 | System | Balken je CPU-Kern ein/aus |
 | GPU | welche Grafikkarte (bei mehreren; 1 = die mit dem meisten Grafikspeicher) |
 | OctoPrint | Adresse (z. B. `http://octopi.local` oder `https://…`), API-Schlüssel, Abfrageabstand, Zertifikatsprüfung |
+| Claude | Abfrageabstand (Standard 5 Minuten) |
 
 **OctoPrint einrichten:** Das Applet über **Hinzufügen** aufnehmen und unter
 **Einstellungen** die Adresse und einen API-Schlüssel eintragen. Den Schlüssel
@@ -161,11 +163,24 @@ die Einstellung **Zertifikat nicht prüfen** (nur im eigenen Heimnetz
 verwenden). Der Schlüssel steht im Klartext in `config.toml`, die alle
 Benutzer dieses PCs lesen können.
 
+**Claude-Nutzung:** Voraussetzung ist [Claude Code](https://claude.com/claude-code),
+auf diesem PC mit deinem Claude-Abo angemeldet. Dann genügt es, das Applet
+hinzuzufügen. Der Tasten-Helfer liest die Anmeldung von Claude Code
+(`%USERPROFILE%\.claude\.credentials.json`), fragt die Nutzung ab und legt
+nur die Prozentwerte in `%ProgramData%\G19Screen\claude-nutzung.json` ab; der
+Schlüssel selbst wird nicht gespeichert und nicht erneuert. Meldet das Applet
+„Anmeldung abgelaufen“, starte Claude Code einmal.
+
+> Hinweis: Anthropic bietet für die Abo-Nutzung keine offizielle
+> Schnittstelle. Das Applet nutzt denselben Endpunkt wie `/usage` in Claude
+> Code. Ändert Anthropic ihn, kann das Applet ohne Vorwarnung ausfallen.
+
 <p align="center">
   <img src="assets/applet-uhr.png" alt="Applet Uhr" width="320">
   <img src="assets/applet-system.png" alt="Applet System" width="320">
   <img src="assets/applet-gpu.png" alt="Applet GPU" width="320">
   <img src="assets/applet-octoprint.png" alt="Applet OctoPrint" width="320">
+  <img src="assets/applet-claude.png" alt="Applet Claude" width="320">
 </p>
 
 ## G-Tasten belegen

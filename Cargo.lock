@@ -1035,6 +1035,9 @@ dependencies = [
  "chrono",
  "g19screen-config",
  "g19screen-ipc",
+ "g19screen-update",
+ "serde",
+ "serde_json",
  "windows 0.58.0",
 ]
 
@@ -1063,6 +1066,7 @@ version = "0.2.0"
 dependencies = [
  "anyhow",
  "serde",
+ "serde_json",
  "toml",
  "toml_edit",
 ]

@@ -19,6 +19,12 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
   oder https), API-Schlüssel, Abfrageabstand und, für selbst signierte
   Zertifikate, „Zertifikat nicht prüfen“ in den Applet-Einstellungen. Fragt
   nur ab, solange es zu sehen ist, in einem eigenen Thread.
+- Applet „Claude“: Auslastung des Claude-Abos im 5-Stunden-Fenster und in der
+  Woche (bei Bedarf auch Opus) mit Zeitpunkt des Zurücksetzens. Abgefragt vom
+  Tasten-Helfer mit der Anmeldung von Claude Code über den inoffiziellen
+  Endpunkt, den auch `/usage` nutzt; der Dienst liest nur die Prozentwerte aus
+  `%ProgramData%\G19Screen\claude-nutzung.json`. Abfrageabstand einstellbar
+  (Standard 5 Minuten).
 
 ## [0.2.0] - 2026-12-17
 

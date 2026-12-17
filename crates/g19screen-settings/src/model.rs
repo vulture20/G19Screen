@@ -393,9 +393,9 @@ mod tests {
     fn removed_applets_can_be_added_again() {
         let mut m = Model::default();
         let ids = |m: &Model| m.addable_applets().map(|a| a.id).collect::<Vec<_>>();
-        assert_eq!(ids(&m), ["octoprint"]);
+        assert_eq!(ids(&m), ["octoprint", "claude"]);
         m.applets.remove(0);
-        assert_eq!(ids(&m), ["uhr", "octoprint"]);
+        assert_eq!(ids(&m), ["uhr", "octoprint", "claude"]);
     }
 
     #[test]

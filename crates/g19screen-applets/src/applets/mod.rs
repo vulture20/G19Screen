@@ -4,6 +4,7 @@
 
 //! Eingebaute Applets.
 
+pub mod claude;
 pub mod clock;
 pub mod gpu;
 pub mod octoprint;
@@ -14,7 +15,7 @@ use g19screen_config::AppletSettings;
 use crate::applet::Applet;
 
 /// Kennungen aller eingebauten Applets in Standardreihenfolge.
-pub const BUILTIN: &[&str] = &[clock::ID, system::ID, gpu::ID, octoprint::ID];
+pub const BUILTIN: &[&str] = &[clock::ID, system::ID, gpu::ID, octoprint::ID, claude::ID];
 
 /// Erzeugt ein eingebautes Applet anhand seiner Kennung mit seinen
 /// Einstellungen (siehe `g19screen_config::catalog`).
@@ -28,6 +29,7 @@ pub fn create(id: &str, settings: &AppletSettings) -> Option<Box<dyn Applet>> {
             gpu::Gpu::new(gpu::SystemGpuSource::new()).with_settings(settings),
         )),
         octoprint::ID => Some(Box::new(octoprint::OctoPrint::with_settings(settings))),
+        claude::ID => Some(Box::new(claude::Claude::new(claude::FileSource))),
         _ => None,
     }
 }

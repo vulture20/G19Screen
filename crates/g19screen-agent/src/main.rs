@@ -12,6 +12,9 @@
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+// Plattformunabhängig, damit die Auswertung auch unter Linux getestet wird.
+#[cfg_attr(not(windows), allow(dead_code))]
+mod claude;
 #[cfg(windows)]
 mod input;
 #[cfg(windows)]
@@ -29,9 +32,9 @@ fn main() {
 
 #[cfg(windows)]
 mod win {
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
 
-    use g19screen_config::{Action, Config, ConfigFile};
+    use g19screen_config::{usage::ClaudeUsage, Action, Config, ConfigFile};
     use g19screen_ipc::{key_pipe::KeyEventClient, keys::KeyEvent};
     use windows::{
         core::w,
@@ -44,7 +47,7 @@ mod win {
         },
     };
 
-    use crate::{input, logging::log};
+    use crate::{claude, input, logging::log};
 
     macro_rules! log {
         ($($t:tt)*) => { log(&format!($($t)*)) };
@@ -61,6 +64,12 @@ mod win {
         let _mutex = mutex;
 
         log("Tasten-Helfer gestartet.");
+        if let Err(e) = std::thread::Builder::new()
+            .name("claude".into())
+            .spawn(claude_loop)
+        {
+            log!("Claude-Abfrage nicht gestartet: {e}");
+        }
         let mut config_file = ConfigFile::standard();
         let mut config = load(&mut config_file, Config::default());
         let mut warned = false;
@@ -114,6 +123,64 @@ mod win {
                 }
             }
             std::thread::sleep(Duration::from_secs(1));
+        }
+    }
+
+    /// Fragt die Claude-Nutzung ab, solange das Applet „claude“ aktiv ist,
+    /// und legt das Ergebnis für den Dienst ab.
+    fn claude_loop() {
+        let mut file = ConfigFile::standard();
+        let mut cfg = Config::default();
+        let mut loaded = false;
+        let mut was_active = false;
+        let mut next = Instant::now();
+        let mut last_error: Option<String> = None;
+        loop {
+            if !loaded || file.changed() {
+                if let Ok(c) = file.load() {
+                    cfg = c;
+                }
+                loaded = true;
+            }
+            let active = cfg
+                .applets
+                .active()
+                .any(|a| a.eq_ignore_ascii_case(claude::APPLET));
+            if active && !was_active {
+                next = Instant::now();
+            }
+            was_active = active;
+
+            if active && in_active_session() && Instant::now() >= next {
+                let interval = cfg
+                    .applet_settings(claude::APPLET)
+                    .map_or(300, |s| s.number("intervall"))
+                    .clamp(60, 3600) as u64;
+                next = Instant::now() + Duration::from_secs(interval);
+                let usage = match claude::fetch() {
+                    Ok(u) => {
+                        if last_error.take().is_some() {
+                            log("Claude-Nutzung wieder abrufbar.");
+                        }
+                        u
+                    }
+                    Err(e) => {
+                        let msg = format!("{e:#}");
+                        if last_error.as_deref() != Some(msg.as_str()) {
+                            log!("Claude-Nutzung: {msg}");
+                        }
+                        last_error = Some(msg.clone());
+                        // letzte Werte behalten, Fehler dazuschreiben
+                        let mut u = ClaudeUsage::read().ok().flatten().unwrap_or_default();
+                        u.fehler = Some(msg);
+                        u
+                    }
+                };
+                if let Err(e) = usage.write() {
+                    log!("{e:#}");
+                }
+            }
+            std::thread::sleep(Duration::from_secs(5));
         }
     }
 
