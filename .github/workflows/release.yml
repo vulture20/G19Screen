@@ -2,7 +2,8 @@ name: Veröffentlichen
 
 # Veröffentlicht den Stand von main als GitHub-Release. Gebaut wird hier
 # nichts: Der Workflow übernimmt den Installer, den die CI für genau diesen
-# Commit auf main schon gebaut und dauerhaft signiert hat.
+# Commit auf main schon gebaut und dauerhaft signiert hat. Läuft diese CI
+# noch, wartet der Workflow auf sie.
 on:
   workflow_dispatch:
   push:
@@ -16,6 +17,7 @@ jobs:
   release:
     name: Veröffentlichung erstellen
     runs-on: ubuntu-latest
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
 
@@ -27,12 +29,35 @@ jobs:
             echo "::error::Veröffentlicht wird nur von main (gewählt: $GITHUB_REF_NAME)."
             exit 1
           fi
-          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&branch=main&event=push&status=success&per_page=1" \
-            --jq '.workflow_runs[0].id // empty')
-          if [ -z "$run_id" ]; then
-            echo "::error::Für Commit $GITHUB_SHA gibt es keinen erfolgreichen CI-Lauf auf main. Bitte warten, bis die CI fertig und grün ist, dann erneut starten."
-            exit 1
-          fi
+          # Läuft die CI für diesen Commit noch, auf sie warten (höchstens 60 Minuten).
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&branch=main&event=push&per_page=1"
+          deadline=$(( $(date +%s) + 3600 ))
+          waited_for_start=0
+          while :; do
+            read -r run_id status conclusion < <(gh api "$runs" \
+              --jq '.workflow_runs[0] | "\(.id // "") \(.status // "") \(.conclusion // "")"')
+            if [ -z "$run_id" ]; then
+              # Direkt nach dem Merge ist der CI-Lauf manchmal noch nicht angelegt.
+              if [ "$waited_for_start" -ge 4 ]; then
+                echo "::error::Für Commit $GITHUB_SHA gibt es keinen CI-Lauf auf main."
+                exit 1
+              fi
+              waited_for_start=$((waited_for_start + 1))
+            elif [ "$status" = completed ]; then
+              if [ "$conclusion" = success ]; then
+                break
+              fi
+              echo "::error::Der CI-Lauf $run_id für Commit $GITHUB_SHA ist fehlgeschlagen ($conclusion). Bitte erst die CI reparieren."
+              exit 1
+            else
+              echo "CI-Lauf $run_id läuft noch ($status), warte …"
+            fi
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "::error::Die CI für Commit $GITHUB_SHA ist nach 60 Minuten noch nicht fertig."
+              exit 1
+            fi
+            sleep 30
+          done
           echo "Installer aus CI-Lauf $run_id"
           echo "CI_RUN_ID=$run_id" >> "$GITHUB_ENV"
 
