@@ -19,5 +19,7 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 - README mit Einrichtung von WinUSB, Bedienungsanleitung und technischem
   Hintergrund.
 - Lizenz: AGPL-3.0-or-later.
+- `THIRD_PARTY_NOTICES.md`, Abschnitt „Credits und Fremdprojekte“ in der
+  README sowie SPDX- und Herkunftshinweise in allen Quelldateien.
 
 [Unveröffentlicht]: https://github.com/vulture20/G19Screen/commits/main

@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Copyright (C) 2026 G19Screen-Mitwirkende
+
 //! Testbilder für das Display.
 
 use g19_protocol::{frame::Frame, HEIGHT, WIDTH};
