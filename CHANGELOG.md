@@ -9,6 +9,9 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Behoben
 
+- Einstellungen: „Bei Claude anmelden“ und „Seite erneut öffnen“ öffneten nur
+  den Ordner „Dokumente“ statt der Anmeldeseite im Browser. Webseiten und
+  Ordner werden jetzt direkt über die Windows-Shell geöffnet.
 - GPU: Die Last blieb leer („–“, kein Verlauf). Die Auslastung wird jetzt aus
   Rohwerten je Engine-Instanz selbst berechnet; Instanzen von Prozessen, die
   gerade enden oder neu sind, fallen einzeln weg, statt den ganzen Zähler
