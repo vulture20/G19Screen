@@ -7,6 +7,14 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- GPU: Die Last blieb leer („–“, kein Verlauf). Die Auslastung wird jetzt aus
+  Rohwerten je Engine-Instanz selbst berechnet; Instanzen von Prozessen, die
+  gerade enden oder neu sind, fallen einzeln weg, statt den ganzen Zähler
+  ungültig zu machen. Kommen beim Lesen Instanzen hinzu, wird mit größerem
+  Puffer wiederholt ([#18](https://github.com/vulture20/G19Screen/issues/18)).
+
 ## [0.6.1] - 2026-12-17
 
 ### Geändert
