@@ -7,6 +7,12 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- Einstellungen: „Bei Claude anmelden“ und „Seite erneut öffnen“ öffneten nur
+  den Ordner „Dokumente“ statt der Anmeldeseite im Browser. Webseiten und
+  Ordner werden jetzt direkt über die Windows-Shell geöffnet.
+
 ## [0.6.1] - 2026-12-17
 
 ### Geändert

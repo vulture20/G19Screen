@@ -16,7 +16,7 @@ g19screen-update = { path = "../g19screen-update" }
 
 [target.'cfg(windows)'.dependencies]
 rfd = { version = "0.18", default-features = false }
-windows = { workspace = true, features = ["Win32_UI_WindowsAndMessaging"] }
+windows = { workspace = true, features = ["Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Nur zum Ausprobieren und für Vorschaubilder unter Linux

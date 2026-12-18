@@ -87,9 +87,33 @@ fn single_instance() -> Option<windows::Win32::Foundation::HANDLE> {
 }
 
 /// Öffnet eine Webseite oder Datei mit dem zugehörigen Programm.
+///
+/// Unter Windows per `ShellExecuteW` statt über `explorer.exe`: Explorer
+/// verwirft lange Adressen mit `&` und `%` (wie die Anmeldeseite von Claude)
+/// und öffnet dann nur den Ordner „Dokumente“.
 pub fn open(target: &str) {
     #[cfg(windows)]
-    let _ = std::process::Command::new("explorer").arg(target).spawn();
+    {
+        use windows::{
+            core::{w, HSTRING, PCWSTR},
+            Win32::{
+                Foundation::HWND,
+                UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL},
+            },
+        };
+        let target = HSTRING::from(target);
+        // SAFETY: alle Zeichenketten leben bis zum Ende des Aufrufs.
+        unsafe {
+            ShellExecuteW(
+                HWND::default(),
+                w!("open"),
+                &target,
+                PCWSTR::null(),
+                PCWSTR::null(),
+                SW_SHOWNORMAL,
+            );
+        }
+    }
     #[cfg(not(windows))]
     let _ = std::process::Command::new("xdg-open").arg(target).spawn();
 }
