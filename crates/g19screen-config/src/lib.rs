@@ -71,6 +71,11 @@ rotation = 0
 # sekunden = true        Sekundenbalken unter der Uhrzeit
 # datum = "lang"         "lang", "kurz" oder "aus"
 
+[updates]
+# Beim Start und danach alle 4 Stunden nach einer neuen Version suchen und
+# per Windows-Benachrichtigung darauf hinweisen (true oder false).
+automatisch = true
+
 # Belegung der G-Tasten. Mit M1, M2 und M3 wählst du eine von drei
 # Belegungen; die LED der gewählten M-Taste leuchtet.
 #
@@ -103,6 +108,7 @@ pub struct Config {
     pub anzeige: Display,
     pub tastatur: Keyboard,
     pub applets: Applets,
+    pub updates: Updates,
     pub tasten: KeyBindings,
     /// Einstellungen je Applet, Abschnitte `[applet.<kennung>]`.
     pub applet: BTreeMap<String, toml::Table>,
@@ -171,6 +177,20 @@ pub struct Applets {
     pub inaktiv: Vec<String>,
     /// Sekunden bis zum automatischen Wechsel, 0 = aus.
     pub rotation: u32,
+}
+
+/// Automatische Update-Suche durch den Tasten-Helfer.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Updates {
+    /// Beim Start und alle 4 Stunden suchen und benachrichtigen.
+    pub automatisch: bool,
+}
+
+impl Default for Updates {
+    fn default() -> Self {
+        Self { automatisch: true }
+    }
 }
 
 /// Belegung der G-Tasten für die drei M-Profile.
@@ -406,6 +426,9 @@ pub fn update_text(text: &str, cfg: &Config) -> Result<String> {
     );
     applets["rotation"] = value(i64::from(cfg.applets.rotation));
 
+    let updates = table(root, "updates")?;
+    updates["automatisch"] = value(cfg.updates.automatisch);
+
     if !cfg.applet.is_empty() {
         let applet = table(root, "applet")?;
         applet.set_implicit(true);
@@ -482,6 +505,18 @@ mod tests {
     }
 
     #[test]
+    fn updates_default_on_and_can_be_switched_off() {
+        assert!(
+            Config::parse("[anzeige]\nhelligkeit = 50\n")
+                .unwrap()
+                .updates
+                .automatisch
+        );
+        let c = Config::parse("[updates]\nautomatisch = false\n").unwrap();
+        assert!(!c.updates.automatisch);
+    }
+
+    #[test]
     fn typos_are_reported() {
         assert!(Config::parse("[anzeige]\nhelligkiet = 5\n").is_err());
     }
@@ -525,6 +560,7 @@ mod tests {
         cfg.applets.inaktiv = vec!["uhr".into()];
         assert_eq!(cfg.applets.active().collect::<Vec<_>>(), vec!["system"]);
         cfg.applets.rotation = 10;
+        cfg.updates.automatisch = false;
         cfg.tasten.m1.0.insert(
             "G1".into(),
             Action::Shortcut("Strg+Umschalt+M".parse().unwrap()),

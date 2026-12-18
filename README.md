@@ -99,6 +99,13 @@ und startet ihn. Dasselbe geht in der Eingabeaufforderung:
 Ein Update stoppt den Dienst, ersetzt die Dateien und aktualisiert die
 Treiber. Einstellungen und das Gerät bleiben erhalten.
 
+Außerdem sucht G19Screen kurz nach der Anmeldung an Windows und danach alle
+4 Stunden selbst nach einer neuen Version. Findet es eine, erscheint eine
+Windows-Benachrichtigung und ein G19Screen-Symbol im Infobereich der
+Taskleiste; ein Klick darauf öffnet die Seite **Updates**. Abschalten lässt
+sich das dort mit **Automatisch nach Updates suchen** (in `config.toml`:
+`[updates] automatisch = false`).
+
 ### Deinstallation
 
 Über **Einstellungen → Apps → G19Screen → Deinstallieren** (oder im Startmenü
@@ -286,7 +293,7 @@ im Startmenü oder mit der **Menü-Taste** neben dem Display.
 | G-Tasten | Belegung von G1–G12 für M1, M2 und M3; Kürzel lassen sich per „Aufnehmen“ einfach drücken |
 | Anzeige | Helligkeit, Startansicht (Desktop oder Applets), Farbe und Helligkeit der Tastenbeleuchtung |
 | Applets | Applets hinzufügen, entfernen, ein- und ausschalten, Reihenfolge, automatischer Wechsel, Einstellungen je Applet |
-| Updates | nach einer neuen Version suchen und sie installieren |
+| Updates | nach einer neuen Version suchen und sie installieren, automatische Suche ein- und ausschalten |
 | Info | Version, Autor, Lizenz, Credits und Fremdprojekte |
 
 Nach **Speichern** übernehmen Dienst und Tasten-Helfer die Änderungen innerhalb

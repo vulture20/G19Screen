@@ -7,6 +7,19 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [0.7.0] - 2026-12-18
+
+### Hinzugefügt
+
+- Automatische Update-Suche: Der Tasten-Helfer sucht eine Minute nach der
+  Anmeldung und danach alle 4 Stunden nach einer neuen Version. Findet er
+  eine, zeigt er eine Windows-Benachrichtigung und ein Symbol im
+  Infobereich; ein Klick öffnet die Seite „Updates“ der Einstellungen und
+  sucht dort gleich. Jede Version wird je Anmeldung nur einmal gemeldet.
+- Einstellungen, Seite „Updates“: Schalter „Automatisch nach Updates suchen“
+  (standardmäßig an, wird sofort gespeichert). In `config.toml` steht er als
+  `[updates] automatisch`.
+
 ## [0.6.1] - 2026-12-17
 
 ### Geändert
@@ -215,7 +228,8 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 - `THIRD_PARTY_NOTICES.md`, Abschnitt „Credits und Fremdprojekte“ in der
   README sowie SPDX- und Herkunftshinweise in allen Quelldateien.
 
-[Unveröffentlicht]: https://github.com/vulture20/G19Screen/compare/v0.6.1...HEAD
+[Unveröffentlicht]: https://github.com/vulture20/G19Screen/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/vulture20/G19Screen/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/vulture20/G19Screen/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/vulture20/G19Screen/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/vulture20/G19Screen/compare/v0.4.0...v0.5.0

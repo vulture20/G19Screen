@@ -16,7 +16,7 @@ use std::{
 use eframe::egui::{self, RichText};
 use g19screen_update::UpdateInfo;
 
-use crate::{ACCENT, ERROR};
+use crate::{App, ACCENT, ERROR};
 
 enum State {
     Idle,
@@ -38,16 +38,55 @@ enum Next {
 
 pub struct Updater {
     state: State,
+    /// Fehler beim Speichern der Einstellung „automatisch suchen“.
+    auto_error: Option<String>,
 }
 
 impl Default for Updater {
     fn default() -> Self {
-        Self { state: State::Idle }
+        Self {
+            state: State::Idle,
+            auto_error: None,
+        }
+    }
+}
+
+/// Schalter „Automatisch nach Updates suchen“. Wird sofort gespeichert;
+/// andere, noch nicht gespeicherte Änderungen bleiben davon unberührt.
+pub fn automatic(app: &mut App, ui: &mut egui::Ui) {
+    ui.add_space(16.0);
+    ui.separator();
+    ui.add_space(8.0);
+    let mut on = app.saved.auto_update;
+    if ui
+        .checkbox(&mut on, "Automatisch nach Updates suchen")
+        .changed()
+    {
+        let mut file = g19screen_config::ConfigFile::new(app.file.path().to_path_buf());
+        let result = file.load().and_then(|mut cfg| {
+            cfg.updates.automatisch = on;
+            file.save(&cfg)
+        });
+        match result {
+            Ok(()) => {
+                app.saved.auto_update = on;
+                app.model.auto_update = on;
+                app.updater.auto_error = None;
+            }
+            Err(e) => app.updater.auto_error = Some(format!("{e:#}")),
+        }
+    }
+    ui.weak(
+        "Beim Anmelden an Windows und danach alle 4 Stunden. Gibt es eine neue Version, \
+         meldet sich G19Screen mit einer Windows-Benachrichtigung.",
+    );
+    if let Some(e) = &app.updater.auto_error {
+        ui.colored_label(ERROR, e);
     }
 }
 
 impl Updater {
-    fn start_check(&mut self, ctx: &egui::Context) {
+    pub fn start_check(&mut self, ctx: &egui::Context) {
         let (tx, rx) = mpsc::channel();
         let ctx = ctx.clone();
         thread::spawn(move || {

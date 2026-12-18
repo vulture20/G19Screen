@@ -85,6 +85,8 @@ pub struct Model {
     /// für unbekannte unverändert aus der Datei (gehen beim Speichern nicht
     /// verloren).
     pub applet_settings: BTreeMap<String, Table>,
+    /// Beim Start und alle 4 Stunden nach Updates suchen.
+    pub auto_update: bool,
     /// Applets, die schon einen Abschnitt in der Datei haben.
     stored_settings: BTreeSet<String>,
 }
@@ -156,6 +158,7 @@ impl Model {
             applets,
             rotation: cfg.applets.rotation,
             applet_settings,
+            auto_update: cfg.updates.automatisch,
             stored_settings: cfg.applet.keys().map(|k| k.to_lowercase()).collect(),
         }
     }
@@ -197,6 +200,7 @@ impl Model {
             .map(|(id, _)| id.clone())
             .collect();
         cfg.applets.rotation = self.rotation;
+        cfg.updates.automatisch = self.auto_update;
         // Abschnitte nur schreiben, wenn sie schon da waren oder etwas vom
         // Standard abweicht, damit config.toml übersichtlich bleibt.
         cfg.applet = self

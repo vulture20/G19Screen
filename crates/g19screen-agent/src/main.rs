@@ -16,6 +16,8 @@
 mod input;
 #[cfg(windows)]
 mod logging;
+#[cfg(windows)]
+mod notify;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod plugin_host;
 
@@ -51,7 +53,7 @@ mod win {
 
     use g19screen_claude as claude;
 
-    use crate::{input, logging::log, plugin_host::PluginHost};
+    use crate::{input, logging::log, notify, plugin_host::PluginHost};
 
     /// Nachricht an den Plugin-Thread.
     enum PluginMsg {
@@ -79,6 +81,12 @@ mod win {
             .spawn(claude_loop)
         {
             log!("Claude-Abfrage nicht gestartet: {e}");
+        }
+        if let Err(e) = std::thread::Builder::new()
+            .name("updates".into())
+            .spawn(update_loop)
+        {
+            log!("Update-Suche nicht gestartet: {e}");
         }
         let (plugin_tx, plugin_rx) = mpsc::channel::<PluginMsg>();
         if let Err(e) = std::thread::Builder::new()
@@ -250,6 +258,66 @@ mod win {
                 tokens = token_stamp();
             }
             std::thread::sleep(Duration::from_secs(5));
+        }
+    }
+
+    /// Sucht kurz nach dem Start und danach alle 4 Stunden nach einer neuen
+    /// Version und meldet sie per Benachrichtigung, solange
+    /// `[updates] automatisch` eingeschaltet ist.
+    fn update_loop() {
+        /// Wartezeit nach der Anmeldung, bis das Netz meist bereit ist.
+        const FIRST: Duration = Duration::from_secs(60);
+        const INTERVAL: Duration = Duration::from_secs(4 * 60 * 60);
+        /// Nächster Versuch, wenn GitHub nicht erreichbar war.
+        const RETRY: Duration = Duration::from_secs(30 * 60);
+
+        let mut file = ConfigFile::standard();
+        let mut cfg = Config::default();
+        let mut loaded = false;
+        let mut was_on = true;
+        let mut next = Instant::now() + FIRST;
+        // Jede Version nur einmal melden.
+        let mut notified: Option<g19screen_update::semver::Version> = None;
+        let mut last_error: Option<String> = None;
+        loop {
+            if !loaded || file.changed() {
+                if let Ok(c) = file.load() {
+                    cfg = c;
+                }
+                loaded = true;
+            }
+            let on = cfg.updates.automatisch;
+            if on && !was_on {
+                // gerade wieder eingeschaltet
+                next = next.min(Instant::now() + FIRST);
+            }
+            if !on && was_on {
+                notify::close();
+            }
+            was_on = on;
+
+            if on && in_active_session() && Instant::now() >= next {
+                match g19screen_update::check() {
+                    Ok(info) => {
+                        next = Instant::now() + INTERVAL;
+                        last_error = None;
+                        if info.is_newer() && notified.as_ref() != Some(&info.latest) {
+                            log!("Update gefunden: Version {}.", info.latest);
+                            notify::update_available(&info.latest.to_string());
+                            notified = Some(info.latest);
+                        }
+                    }
+                    Err(e) => {
+                        next = Instant::now() + RETRY;
+                        let msg = format!("{e:#}");
+                        if last_error.as_deref() != Some(msg.as_str()) {
+                            log!("Update-Suche: {msg}");
+                        }
+                        last_error = Some(msg);
+                    }
+                }
+            }
+            std::thread::sleep(Duration::from_secs(30));
         }
     }
 

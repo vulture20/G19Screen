@@ -6,6 +6,8 @@
 //! fragt bei GitHub nach der neuesten Veröffentlichung, lädt bei Bedarf den
 //! Installer herunter, prüft seine SHA-256-Summe und startet ihn.
 
+/// Versionsangaben, z. B. für [`UpdateInfo::latest`].
+pub use semver;
 /// Die HTTP-Bibliothek, z. B. für die Fehlerarten von [`http_agent`].
 pub use ureq;
 
