@@ -262,6 +262,22 @@ fn luid_of(instance: &str) -> Option<&str> {
     Some(&rest[..end])
 }
 
+/// Auslastung einer Karte aus den Werten der Engine-Instanzen wie im
+/// Task-Manager: je Engine-Typ über alle Prozesse summiert, davon der
+/// höchste Wert. `None`, wenn keine Instanz zur LUID gehört.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn engine_loads(values: &[(String, f64)], luid: &str) -> Option<f32> {
+    let mut engines: std::collections::HashMap<&str, f64> = std::collections::HashMap::new();
+    for (instance, v) in values {
+        if luid_of(instance) != Some(luid) {
+            continue;
+        }
+        let kind = instance.split_once("engtype_").map_or("", |(_, t)| t);
+        *engines.entry(kind).or_default() += v.max(0.0);
+    }
+    (!engines.is_empty()).then(|| engines.values().copied().fold(0.0, f64::max).min(100.0) as f32)
+}
+
 /// Echte Werte: unter Windows DXGI und Leistungsindikatoren plus NVML,
 /// sonst nur NVML (NVIDIA).
 pub struct SystemGpuSource {
@@ -372,14 +388,19 @@ mod windows_gpu {
         Win32::{
             Graphics::Dxgi::{CreateDXGIFactory1, IDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE},
             System::Performance::{
-                PdhAddEnglishCounterW, PdhCloseQuery, PdhCollectQueryData,
-                PdhGetFormattedCounterArrayW, PdhOpenQueryW, PDH_FMT_COUNTERVALUE_ITEM_W,
-                PDH_FMT_DOUBLE, PDH_FMT_LARGE, PDH_MORE_DATA,
+                PdhAddEnglishCounterW, PdhCalculateCounterFromRawValue, PdhCloseQuery,
+                PdhCollectQueryData, PdhGetFormattedCounterArrayW, PdhGetRawCounterArrayW,
+                PdhOpenQueryW, PDH_CSTATUS_NEW_DATA, PDH_CSTATUS_VALID_DATA, PDH_FMT_COUNTERVALUE,
+                PDH_FMT_COUNTERVALUE_ITEM_W, PDH_FMT_DOUBLE, PDH_FMT_LARGE, PDH_MORE_DATA,
+                PDH_RAW_COUNTER, PDH_RAW_COUNTER_ITEM_W,
             },
         },
     };
 
-    use super::{luid_of, GpuSample};
+    use super::{engine_loads, luid_of, GpuSample};
+
+    /// So oft wird bei `PDH_MORE_DATA` mit größerem Puffer wiederholt.
+    const RETRIES: usize = 4;
 
     /// Eine Grafikkarte laut DXGI.
     struct Adapter {
@@ -395,6 +416,10 @@ mod windows_gpu {
         engine: isize,
         memory: isize,
         adapters: Vec<Adapter>,
+        /// Rohwerte der Engine-Instanzen aus der letzten Messung.
+        engine_prev: HashMap<String, PDH_RAW_COUNTER>,
+        /// Letzter PDH-Fehler beim Lesen der Engine-Werte (nur einmal melden).
+        engine_error: u32,
     }
 
     // Die PDH-Handles gehören nur diesem Objekt und werden nur über &mut benutzt.
@@ -431,12 +456,60 @@ mod windows_gpu {
                 // Erste Messung: Auslastung braucht zwei Zeitpunkte
                 PdhCollectQueryData(query);
             }
-            Some(Self {
+            let mut gpus = Self {
                 query,
                 engine,
                 memory,
                 adapters,
-            })
+                engine_prev: HashMap::new(),
+                engine_error: 0,
+            };
+            gpus.engine_prev = gpus.read_engines();
+            Some(gpus)
+        }
+
+        /// Rohwerte aller Engine-Instanzen der letzten Messung. Fehler
+        /// werden einmal auf stderr gemeldet (Konsolenbetrieb).
+        fn read_engines(&mut self) -> HashMap<String, PDH_RAW_COUNTER> {
+            match read_raw(self.engine) {
+                Ok(list) => {
+                    self.engine_error = 0;
+                    list.into_iter().collect()
+                }
+                Err(e) => {
+                    if e != self.engine_error {
+                        eprintln!("GPU: Engine-Zähler nicht lesbar (PDH 0x{e:08X})");
+                        self.engine_error = e;
+                    }
+                    HashMap::new()
+                }
+            }
+        }
+
+        /// Auslastung je Engine-Instanz aus zwei Messungen. Instanzen, die
+        /// neu sind oder sich nicht berechnen lassen (z. B. weil der Prozess
+        /// gerade endet), fallen einzeln weg statt den ganzen Zähler zu
+        /// verwerfen.
+        fn engine_values(&mut self) -> Vec<(String, f64)> {
+            let now = self.read_engines();
+            let mut out = Vec::with_capacity(now.len());
+            for (name, cur) in &now {
+                let Some(prev) = self.engine_prev.get(name) else {
+                    continue;
+                };
+                let mut v = PDH_FMT_COUNTERVALUE::default();
+                // SAFETY: gültiger Zähler aus new(); Zeiger auf lokale Werte;
+                // neuerer Wert zuerst, älterer als zweiter (laut Doku).
+                let r = unsafe {
+                    PdhCalculateCounterFromRawValue(self.engine, PDH_FMT_DOUBLE, cur, prev, &mut v)
+                };
+                if r == 0 && valid(v.CStatus) {
+                    // SAFETY: mit PDH_FMT_DOUBLE angefordert
+                    out.push((name.clone(), unsafe { v.Anonymous.doubleValue }));
+                }
+            }
+            self.engine_prev = now;
+            out
         }
 
         pub fn sample(&mut self, index: usize) -> Option<GpuSample> {
@@ -444,21 +517,10 @@ mod windows_gpu {
             unsafe {
                 PdhCollectQueryData(self.query);
             }
+            // Immer lesen, damit die Vergleichswerte aktuell bleiben
+            let engines = self.engine_values();
             let adapter = self.adapters.get(index)?;
-
-            let mut engines: HashMap<String, f64> = HashMap::new();
-            for (instance, v) in read(self.engine, false) {
-                if luid_of(&instance) != Some(adapter.luid.as_str()) {
-                    continue;
-                }
-                let kind = instance
-                    .split_once("engtype_")
-                    .map_or("", |(_, t)| t)
-                    .to_string();
-                *engines.entry(kind).or_default() += v;
-            }
-            let load = (!engines.is_empty())
-                .then(|| engines.values().cloned().fold(0.0, f64::max).min(100.0) as f32);
+            let load = engine_loads(&engines, &adapter.luid);
 
             let used: f64 = read(self.memory, true)
                 .into_iter()
@@ -529,35 +591,78 @@ mod windows_gpu {
         list
     }
 
+    fn valid(status: u32) -> bool {
+        status == PDH_CSTATUS_VALID_DATA || status == PDH_CSTATUS_NEW_DATA
+    }
+
+    /// Ruft eine PDH-Array-Funktion auf: zuerst mit leerem Puffer für die
+    /// Größe, dann mit passendem Puffer. Kommen dazwischen Instanzen hinzu
+    /// (`PDH_MORE_DATA`), wird mit dem neuen, größeren Wert wiederholt.
+    ///
+    /// `call(size, count, buf)` muss die PDH-Funktion mit diesen Argumenten
+    /// aufrufen. Liefert den Puffer und die Anzahl Einträge.
+    fn array<T: Default + Copy>(
+        mut call: impl FnMut(&mut u32, &mut u32, Option<*mut T>) -> u32,
+    ) -> Result<(Vec<T>, usize), u32> {
+        let item = std::mem::size_of::<T>();
+        let mut size = 0u32;
+        let mut count = 0u32;
+        let r = call(&mut size, &mut count, None);
+        if r != PDH_MORE_DATA {
+            // 0 heißt: keine Instanzen
+            return if r == 0 { Ok((Vec::new(), 0)) } else { Err(r) };
+        }
+        for _ in 0..RETRIES {
+            // Namen liegen hinter den Einträgen im selben Puffer
+            let mut buf = vec![T::default(); (size as usize).div_ceil(item).max(1)];
+            let r = call(&mut size, &mut count, Some(buf.as_mut_ptr()));
+            match r {
+                0 => {
+                    let n = (count as usize).min(buf.len());
+                    return Ok((buf, n));
+                }
+                PDH_MORE_DATA => {
+                    // etwas Luft für weitere neue Instanzen
+                    size = size.max((buf.len() * item) as u32) + 4096;
+                }
+                e => return Err(e),
+            }
+        }
+        Err(PDH_MORE_DATA)
+    }
+
+    /// Rohwerte aller Instanzen eines Zählers (Namen klein geschrieben).
+    fn read_raw(counter: isize) -> Result<Vec<(String, PDH_RAW_COUNTER)>, u32> {
+        // SAFETY: Puffer kommt aus array() und ist so groß wie angegeben;
+        // Namen zeigen in denselben Puffer und werden kopiert, solange er lebt.
+        unsafe {
+            let (buf, n) = array::<PDH_RAW_COUNTER_ITEM_W>(|size, count, buf| {
+                PdhGetRawCounterArrayW(counter, size, count, buf)
+            })?;
+            Ok(buf[..n]
+                .iter()
+                .filter(|it| valid(it.RawValue.CStatus))
+                .map(|it| {
+                    let name = it.szName.to_string().unwrap_or_default().to_lowercase();
+                    (name, it.RawValue)
+                })
+                .collect())
+        }
+    }
+
     /// Alle Instanzen eines Zählers mit Wert.
     fn read(counter: isize, large: bool) -> Vec<(String, f64)> {
         let format = if large { PDH_FMT_LARGE } else { PDH_FMT_DOUBLE };
-        let mut size = 0u32;
-        let mut count = 0u32;
-        // SAFETY: Zuerst Größe erfragen, dann in einen passend großen,
-        // ausgerichteten Puffer lesen. Namen zeigen in denselben Puffer.
+        // SAFETY: wie read_raw()
         unsafe {
-            let r = PdhGetFormattedCounterArrayW(counter, format, &mut size, &mut count, None);
-            if r != PDH_MORE_DATA || size == 0 {
+            let Ok((buf, n)) = array::<PDH_FMT_COUNTERVALUE_ITEM_W>(|size, count, buf| {
+                PdhGetFormattedCounterArrayW(counter, format, size, count, buf)
+            }) else {
                 return Vec::new();
-            }
-            let item = std::mem::size_of::<PDH_FMT_COUNTERVALUE_ITEM_W>();
-            let mut buf: Vec<PDH_FMT_COUNTERVALUE_ITEM_W> =
-                Vec::with_capacity((size as usize).div_ceil(item));
-            let r = PdhGetFormattedCounterArrayW(
-                counter,
-                format,
-                &mut size,
-                &mut count,
-                Some(buf.as_mut_ptr()),
-            );
-            if r != 0 {
-                return Vec::new();
-            }
-            let items = std::slice::from_raw_parts(buf.as_ptr(), count as usize);
-            items
+            };
+            buf[..n]
                 .iter()
-                .filter(|it| it.FmtValue.CStatus == 0)
+                .filter(|it| valid(it.FmtValue.CStatus))
                 .map(|it| {
                     let name = it.szName.to_string().unwrap_or_default().to_lowercase();
                     let v = if large {
@@ -609,6 +714,35 @@ mod tests {
         assert_eq!(g.index, 1);
         g.update();
         assert!(g.sample.is_none());
+    }
+
+    #[test]
+    fn engine_load_per_type_max() {
+        let luid = "0x00000000_0x0000d1a5";
+        let v = |n: &str, x: f64| (n.to_string(), x);
+        let values = [
+            v(
+                "pid_1_luid_0x00000000_0x0000d1a5_phys_0_eng_0_engtype_3d",
+                30.0,
+            ),
+            v(
+                "pid_2_luid_0x00000000_0x0000d1a5_phys_0_eng_0_engtype_3d",
+                25.0,
+            ),
+            v(
+                "pid_2_luid_0x00000000_0x0000d1a5_phys_0_eng_3_engtype_videodecode",
+                40.0,
+            ),
+            v(
+                "pid_3_luid_0x00000000_0x0000beef_phys_0_eng_0_engtype_3d",
+                90.0,
+            ),
+        ];
+        assert_eq!(engine_loads(&values, luid), Some(55.0));
+        assert_eq!(engine_loads(&values, "0x00000000_0x00000001"), None);
+        // nie über 100 %
+        let busy = [v(&values[0].0, 80.0), v(&values[1].0, 70.0)];
+        assert_eq!(engine_loads(&busy, luid), Some(100.0));
     }
 
     #[test]
