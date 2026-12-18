@@ -181,15 +181,25 @@ impl App {
                 )),
             ),
         };
+        // Aus der Benachrichtigung „Update verfügbar“ gestartet
+        let show_updates = std::env::args().skip(1).any(|a| a == "--updates");
+        let mut updater = update::Updater::default();
+        if show_updates {
+            updater.start_check(&cc.egui_ctx);
+        }
         Self {
             file,
             saved: model.clone(),
             model,
-            tab: Tab::Keys,
+            tab: if show_updates {
+                Tab::Updates
+            } else {
+                Tab::Keys
+            },
             profile: 1,
             recording: None,
             status,
-            updater: update::Updater::default(),
+            updater,
             add_choice: None,
             applet_dialog: None,
             claude: claude::ClaudeLogin::default(),
@@ -291,7 +301,10 @@ impl eframe::App for App {
                     Tab::Keys => {}
                     Tab::Display => pages::display(self, ui),
                     Tab::Applets => pages::applets(self, ui),
-                    Tab::Updates => self.updater.ui(ui),
+                    Tab::Updates => {
+                        self.updater.ui(ui);
+                        update::automatic(self, ui);
+                    }
                     Tab::Info => pages::info(ui),
                 });
         });
