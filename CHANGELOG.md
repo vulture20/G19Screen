@@ -7,6 +7,14 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- GPU: Last und belegter Grafikspeicher blieben bei NVIDIA-Karten weiterhin
+  leer. Beide Werte kommen bei NVIDIA jetzt wie Temperatur und Leistung von
+  NVML, das auch im Dienst zuverlässig liefert. Liefern die
+  Leistungsindikatoren keinen Speicherwert, steht dort „–“ statt 0 GB
+  ([#18](https://github.com/vulture20/G19Screen/issues/18)).
+
 ## [0.7.0] - 2026-12-18
 
 ### Hinzugefügt
