@@ -7,6 +7,8 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [0.7.1] - 2026-12-21
+
 ### Behoben
 
 - GPU: Last und belegter Grafikspeicher blieben bei NVIDIA-Karten weiterhin
@@ -247,7 +249,8 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 - `THIRD_PARTY_NOTICES.md`, Abschnitt „Credits und Fremdprojekte“ in der
   README sowie SPDX- und Herkunftshinweise in allen Quelldateien.
 
-[Unveröffentlicht]: https://github.com/vulture20/G19Screen/compare/v0.7.0...HEAD
+[Unveröffentlicht]: https://github.com/vulture20/G19Screen/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/vulture20/G19Screen/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/vulture20/G19Screen/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/vulture20/G19Screen/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/vulture20/G19Screen/compare/v0.5.0...v0.6.0
