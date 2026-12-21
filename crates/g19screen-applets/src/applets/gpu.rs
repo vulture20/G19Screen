@@ -348,6 +348,9 @@ mod nvml {
         }
 
         /// Ergänzt Temperatur, Leistung und Lüfter für die passende Karte.
+        /// Auslastung und belegter Speicher kommen bei NVIDIA ebenfalls von
+        /// NVML: Die Leistungsindikatoren liefern im Dienst (Sitzung 0) dafür
+        /// oft nichts, und NVIDIA rechnet z. B. Compute-Last unter 3D ab.
         #[cfg_attr(not(windows), allow(dead_code))]
         pub fn add_extras(&self, s: &mut GpuSample) {
             let devices = self.devices();
@@ -357,6 +360,13 @@ mod nvml {
                 .or_else(|| (devices.len() == 1 && s.name.contains("NVIDIA")).then(|| &devices[0]));
             if let Some(d) = found {
                 Self::extras(d, s);
+                if let Ok(u) = d.utilization_rates() {
+                    s.load = Some(u.gpu as f32);
+                }
+                if let Ok(m) = d.memory_info() {
+                    s.mem_used = Some(m.used);
+                    s.mem_total = s.mem_total.or(Some(m.total));
+                }
             }
         }
 
@@ -522,16 +532,18 @@ mod windows_gpu {
             let adapter = self.adapters.get(index)?;
             let load = engine_loads(&engines, &adapter.luid);
 
-            let used: f64 = read(self.memory, true)
+            let used: Vec<f64> = read(self.memory, true)
                 .into_iter()
                 .filter(|(i, _)| luid_of(i) == Some(adapter.luid.as_str()))
                 .map(|(_, v)| v)
-                .sum();
+                .collect();
+            // keine Instanz: unbekannt statt 0 GB
+            let used = (!used.is_empty()).then(|| used.iter().sum::<f64>() as u64);
 
             Some(GpuSample {
                 name: adapter.name.clone(),
                 load,
-                mem_used: Some(used as u64),
+                mem_used: used,
                 mem_total: Some(adapter.total),
                 ..GpuSample::default()
             })
